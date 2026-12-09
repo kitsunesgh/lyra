@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { LyricLine, TempoProfile, ThemeId, VisualSettings } from '../types';
 import { easeOutQuint } from '../lib/choreography';
+import { SemanticMotifId } from '../lib/semanticIcons';
 import {
   CinematicTransitionId,
   evaluateCinematicTransition,
@@ -13,6 +14,7 @@ interface CinematicTransitionProps {
   activeIndex: number;
   lineProgress: number;
   tempo: TempoProfile;
+  motif?: SemanticMotifId;
   settings: VisualSettings;
   isLightTheme: boolean;
   children: React.ReactNode;
@@ -31,19 +33,21 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   activeIndex,
   lineProgress,
   tempo,
+  motif,
   settings,
   isLightTheme,
   children,
 }) => {
   const now = performance.now();
+  // Start enteredAt well in the past on initial mount so the very first line renders crisp with zero initial blink
   const prevRef = useRef<{ lineId: string | null; enteredAt: number; vector: CinematicTransitionId }>({
     lineId: currentLine?.id ?? null,
-    enteredAt: now,
-    vector: 'zoom-through',
+    enteredAt: now - 3000,
+    vector: 'silk-breath-dissolve',
   });
 
   if (currentLine && currentLine.id !== prevRef.current.lineId) {
-    const vector = pickCinematicTransition(activeIndex, currentLine.id);
+    const vector = pickCinematicTransition(activeIndex, currentLine.id, tempo, motif);
     prevRef.current = { lineId: currentLine.id, enteredAt: now, vector };
   }
 
@@ -147,7 +151,7 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
     ? Math.max(0, Math.min(1, (lineProgress - exitThreshold) / (1 - exitThreshold)))
     : 0;
 
-  const nextVector = pickCinematicTransition(activeIndex + 1, `${currentLine?.id ?? ''}-next`);
+  const nextVector = pickCinematicTransition(activeIndex + 1, `${currentLine?.id ?? ''}-next`, tempo, motif);
 
   let transform = 'translate3d(0, 0, 0)';
   let blur = 0;

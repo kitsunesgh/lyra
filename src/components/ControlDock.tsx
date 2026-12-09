@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -97,6 +97,14 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   const [results, setResults] = useState<SearchLyricResult[]>([]);
   const [searchedOnce, setSearchedOnce] = useState(false);
   const themeStripRef = useRef<HTMLDivElement | null>(null);
+
+  // Smoothly keep the active mode pill centered inside the dock rail when switched via hotkeys or Auto-Cycle
+  useEffect(() => {
+    const strip = themeStripRef.current;
+    if (!strip) return;
+    const activeBtn = strip.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    activeBtn?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [settings.theme]);
 
   const scrollThemes = (delta: number) => {
     themeStripRef.current?.scrollBy({ left: delta, behavior: 'smooth' });

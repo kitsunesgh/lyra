@@ -35,26 +35,41 @@ type MixMotionLanguage =
   | 'prism-liquid-refract'
   | 'phantom-triple-ripple';
 
-const MOTION_LANGUAGES: MixMotionLanguage[] = [
-  'whip-slam-overlay',
+const SLOW_LANGUAGES: MixMotionLanguage[] = [
   'cathedral-distant-horizon',
-  'double-ghost-surge',
-  'hero-monolith',
-  'phantom-triple-ripple',
-  'bracket-lock-grid',
-  'zoom-tunnel-burst',
-  'orbital-wide-float',
-  'diagonal-laser-slash',
-  'prism-liquid-refract',
-  'slit-horizon-cut',
-  'kinetic-marquee-oppose',
-  'rgb-kinetic-split',
-  'spotlight-rack-focus',
   'halation-italic-drift',
-  'horizon-mirror-split',
-  'whip-pan-carousel',
-  'impact-strobe-rails',
   'luminance-flare',
+  'phantom-triple-ripple',
+  'horizon-mirror-split',
+  'orbital-wide-float',
+  'prism-liquid-refract',
+  'spotlight-rack-focus',
+];
+
+const GROOVE_LANGUAGES: MixMotionLanguage[] = [
+  'bracket-lock-grid',
+  'double-ghost-surge',
+  'slit-horizon-cut',
+  'whip-pan-carousel',
+  'kinetic-marquee-oppose',
+  'spotlight-rack-focus',
+  'prism-liquid-refract',
+  'horizon-mirror-split',
+  'orbital-wide-float',
+  'phantom-triple-ripple',
+];
+
+const HYPE_LANGUAGES: MixMotionLanguage[] = [
+  'whip-slam-overlay',
+  'hero-monolith',
+  'zoom-tunnel-burst',
+  'diagonal-laser-slash',
+  'rgb-kinetic-split',
+  'impact-strobe-rails',
+  'double-ghost-surge',
+  'kinetic-marquee-oppose',
+  'slit-horizon-cut',
+  'bracket-lock-grid',
 ];
 
 function hashLine(index: number, text: string): number {
@@ -65,15 +80,29 @@ function hashLine(index: number, text: string): number {
   return Math.abs(h >>> 0);
 }
 
-function pickMotionLanguage(activeIndex: number, line: LyricLine | null): MixMotionLanguage {
+function pickMotionLanguage(
+  activeIndex: number,
+  line: LyricLine | null,
+  tempo: TempoProfile,
+): MixMotionLanguage {
   const text = line?.text ?? '';
   const wordCount = line?.words.length ?? 0;
   const h = hashLine(activeIndex, text);
 
-  const pool: MixMotionLanguage[] =
-    wordCount <= 2
-      ? ['hero-monolith', 'double-ghost-surge', 'zoom-tunnel-burst', 'impact-strobe-rails', 'luminance-flare', 'rgb-kinetic-split']
-      : MOTION_LANGUAGES;
+  // Coordinate motion language pool directly with song tempo & section phase!
+  let pool =
+    tempo.phase === 'drop' || tempo.vibe === 'hype'
+      ? HYPE_LANGUAGES
+      : tempo.phase === 'calm' || tempo.vibe === 'slow'
+        ? SLOW_LANGUAGES
+        : GROOVE_LANGUAGES;
+
+  if (wordCount <= 2) {
+    pool =
+      tempo.vibe === 'slow'
+        ? ['cathedral-distant-horizon', 'luminance-flare', 'phantom-triple-ripple', 'halation-italic-drift']
+        : ['hero-monolith', 'double-ghost-surge', 'zoom-tunnel-burst', 'impact-strobe-rails', 'rgb-kinetic-split'];
+  }
 
   const idx = (h + activeIndex * 5) % pool.length;
   const prevIdx = (hashLine(Math.max(0, activeIndex - 1), 'prev') + Math.max(0, activeIndex - 1) * 5) % pool.length;
@@ -1014,12 +1043,20 @@ const MixMotionLayer: React.FC<LayerProps> = ({
  * gimbal camera, beat-coupled chromatic surges, and bold dual-layer semantic icons.
  */
 export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) => {
-  const { currentLine, activeIndex, lineProgress, progressMs, beatEnergy, tempo, settings } = ctx;
+  const { currentLine, activeIndex, lineProgress, progressMs, isPlaying, beatEnergy, tempo, settings } = ctx;
 
-  const currentLang = useMemo(() => pickMotionLanguage(activeIndex, currentLine), [activeIndex, currentLine]);
+  const activeMotif = useMemo(() => {
+    if (!settings.wordIcons || !currentLine) return null;
+    return findLineMotifs(currentLine.words)[0] ?? null;
+  }, [currentLine, settings.wordIcons]);
+
+  const currentLang = useMemo(
+    () => pickMotionLanguage(activeIndex, currentLine, tempo),
+    [activeIndex, currentLine, tempo],
+  );
   const currentTrans = useMemo(
-    () => pickCinematicTransition(activeIndex, currentLine?.id ?? ''),
-    [activeIndex, currentLine],
+    () => pickCinematicTransition(activeIndex, currentLine?.id ?? '', tempo, activeMotif?.motif),
+    [activeIndex, currentLine, tempo, activeMotif],
   );
 
   const prevStateRef = useRef<{
@@ -1035,22 +1072,32 @@ export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
     language: currentLang,
     transition: currentTrans,
     progress: lineProgress,
-    enteredAt: performance.now(),
+    enteredAt: performance.now() - 2500,
   });
 
   const outgoingRef = useRef<OutgoingSnapshot | null>(null);
   const now = performance.now();
 
   if (currentLine && prevStateRef.current.line && currentLine.id !== prevStateRef.current.line.id) {
-    outgoingRef.current = {
-      line: prevStateRef.current.line,
-      activeIndex: prevStateRef.current.activeIndex,
-      language: prevStateRef.current.language,
-      transition: currentTrans,
-      finalProgress: prevStateRef.current.progress,
-      startedAt: now,
-    };
+    // Only trigger outgoing crossfade on sequential line advance while playing (not on manual seek/track jump)
+    const isSequential = Math.abs(activeIndex - prevStateRef.current.activeIndex) <= 1;
+    if (isSequential && isPlaying) {
+      outgoingRef.current = {
+        line: prevStateRef.current.line,
+        activeIndex: prevStateRef.current.activeIndex,
+        language: prevStateRef.current.language,
+        transition: currentTrans,
+        finalProgress: prevStateRef.current.progress,
+        startedAt: now,
+      };
+    } else {
+      outgoingRef.current = null;
+    }
     prevStateRef.current.enteredAt = now;
+  }
+
+  if (!isPlaying) {
+    outgoingRef.current = null;
   }
 
   prevStateRef.current = {
@@ -1126,11 +1173,6 @@ export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
   camRef.current.scale += (tgt.scale - camRef.current.scale) * alpha;
 
   const cam = camRef.current;
-
-  const activeMotif = useMemo(() => {
-    if (!settings.wordIcons || !currentLine) return null;
-    return findLineMotifs(currentLine.words)[0] ?? null;
-  }, [currentLine, settings.wordIcons]);
 
   return (
     <div className="theme-stage theme-kinetic-mix">
