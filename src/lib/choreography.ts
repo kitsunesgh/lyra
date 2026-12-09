@@ -25,10 +25,18 @@ export type CameraTrajectory =
   | 'pan-right'
   | 'pan-left'
   | 'crane-rise'
+  | 'crane-descend'
   | 'tilt-sweep'
   | 'pendulum-arc'
   | 'figure-eight'
-  | 'whip-zoom-punch';
+  | 'whip-zoom-punch'
+  | 'spiral-zoom-in'
+  | 'spiral-pull-out'
+  | 'handheld-breathe'
+  | 'dutch-drift-left'
+  | 'dutch-drift-right'
+  | 'orbit-arc-over'
+  | 'anamorphic-glide';
 
 export interface LineChoreography {
   seed: number;
@@ -78,10 +86,18 @@ const CAMERA_POOL: CameraTrajectory[] = [
   'pan-right',
   'pan-left',
   'crane-rise',
+  'crane-descend',
   'tilt-sweep',
   'pendulum-arc',
   'figure-eight',
   'whip-zoom-punch',
+  'spiral-zoom-in',
+  'spiral-pull-out',
+  'handheld-breathe',
+  'dutch-drift-left',
+  'dutch-drift-right',
+  'orbit-arc-over',
+  'anamorphic-glide',
 ];
 
 function hashString(input: string): number {
@@ -252,6 +268,10 @@ export function computeLineChoreography(
       ty += (26 - smoothP * 52) * amp;
       rx += (5.5 - smoothP * 11) * amp;
       break;
+    case 'crane-descend':
+      ty += (-26 + smoothP * 52) * amp;
+      rx += (-5.5 + smoothP * 11) * amp;
+      break;
     case 'tilt-sweep':
       rz += (-4.6 + smoothP * 9.2) * amp;
       scale += (-0.03 + smoothP * 0.1) * amp;
@@ -262,14 +282,51 @@ export function computeLineChoreography(
       rz += Math.cos(smoothP * Math.PI) * 3.6 * amp;
       break;
     case 'figure-eight':
-      tx += Math.sin(smoothP * Math.PI * 2) * 22 * amp;
-      ty += Math.sin(smoothP * Math.PI * 4) * 10 * amp;
-      ry += Math.cos(smoothP * Math.PI * 2) * 6 * amp;
+      tx += Math.sin(smoothP * Math.PI * 2) * 24 * amp;
+      ty += Math.sin(smoothP * Math.PI * 4) * 11 * amp;
+      ry += Math.cos(smoothP * Math.PI * 2) * 6.5 * amp;
       break;
     case 'whip-zoom-punch':
       scale += ((1 - enterT) * 0.18 + smoothP * 0.1) * amp;
       tz += ((1 - enterT) * -45 + smoothP * 55) * amp;
       rz += Math.sin(smoothP * Math.PI) * 3.2 * amp;
+      break;
+    case 'spiral-zoom-in':
+      scale += (-0.07 + smoothP * 0.17) * amp;
+      tz += (-32 + smoothP * 76) * amp;
+      rz += (-4.5 + smoothP * 9.0) * amp;
+      break;
+    case 'spiral-pull-out':
+      scale += (0.12 - smoothP * 0.16) * amp;
+      tz += (48 - smoothP * 74) * amp;
+      rz += (4.5 - smoothP * 9.0) * amp;
+      break;
+    case 'handheld-breathe':
+      tx += Math.sin(sec * 1.45 * tempo.motionSpeed) * 14 * amp;
+      ty += Math.cos(sec * 1.05 * tempo.motionSpeed) * 11 * amp;
+      scale += Math.sin(smoothP * Math.PI) * 0.07 * amp;
+      rz += Math.sin(sec * 0.9 * tempo.motionSpeed) * 2.2 * amp;
+      break;
+    case 'dutch-drift-left':
+      tx += (34 - smoothP * 68) * amp;
+      ty += (-14 + smoothP * 28) * amp;
+      rz += (-4.8 + smoothP * 2.2) * amp;
+      break;
+    case 'dutch-drift-right':
+      tx += (-34 + smoothP * 68) * amp;
+      ty += (14 - smoothP * 28) * amp;
+      rz += (4.8 - smoothP * 2.2) * amp;
+      break;
+    case 'orbit-arc-over':
+      ty += Math.sin(smoothP * Math.PI) * -22 * amp;
+      tz += Math.sin(smoothP * Math.PI) * 48 * amp;
+      rx += (-8 + smoothP * 16) * amp;
+      ry += (-6 + smoothP * 12) * amp;
+      break;
+    case 'anamorphic-glide':
+      tx += (-38 + smoothP * 76) * amp;
+      scale += (0.04 + Math.sin(smoothP * Math.PI) * 0.06) * amp;
+      ry += (7 - smoothP * 14) * amp;
       break;
   }
 

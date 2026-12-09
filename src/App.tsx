@@ -515,6 +515,7 @@ export const App: React.FC = () => {
       <div className={`lyra-viewport ${aspectClass} ${isLightTheme ? 'is-light-stage' : ''} ${tempo.phase === 'drop' ? 'is-drop-surge' : ''}`}>
         <AmbientMotifBackdrop
           motif={primaryLineMotif}
+          activeIndex={activeIndex}
           tempo={tempo}
           beatEnergy={beatEnergy}
           isLightTheme={isLightTheme}

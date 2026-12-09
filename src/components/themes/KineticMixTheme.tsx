@@ -3,10 +3,14 @@ import { ActiveLyricContext, LyricLine, TempoProfile, VisualSettings } from '../
 import {
   computeLineChoreography,
   computeWordMotion,
-  easeInOutSine,
   easeOutQuint,
   smartUpper,
 } from '../../lib/choreography';
+import {
+  CinematicTransitionId,
+  evaluateCinematicTransition,
+  pickCinematicTransition,
+} from '../../lib/transitions';
 import { SemanticIcon, findLineMotifs } from '../../lib/semanticIcons';
 import { WordMotifBadge } from '../WordMotifBadge';
 
@@ -24,14 +28,6 @@ type MixMotionLanguage =
   | 'luminance-flare'
   | 'rgb-kinetic-split';
 
-type TransitionVector =
-  | 'whip-left'
-  | 'whip-right'
-  | 'zoom-through'
-  | 'zoom-pull'
-  | 'crane-lift'
-  | 'roll-dissolve';
-
 const MOTION_LANGUAGES: MixMotionLanguage[] = [
   'whip-slam-overlay',
   'double-ghost-surge',
@@ -47,15 +43,6 @@ const MOTION_LANGUAGES: MixMotionLanguage[] = [
   'luminance-flare',
 ];
 
-const TRANSITION_VECTORS: TransitionVector[] = [
-  'whip-left',
-  'zoom-through',
-  'whip-right',
-  'crane-lift',
-  'zoom-pull',
-  'roll-dissolve',
-];
-
 function hashLine(index: number, text: string): number {
   let h = (index + 7) * 2654435761;
   for (let i = 0; i < text.length; i++) {
@@ -69,7 +56,6 @@ function pickMotionLanguage(activeIndex: number, line: LyricLine | null): MixMot
   const wordCount = line?.words.length ?? 0;
   const h = hashLine(activeIndex, text);
 
-  // Choose an energetic, layout-compatible subset so every line looks hand-choreographed
   const pool: MixMotionLanguage[] =
     wordCount <= 2
       ? ['hero-monolith', 'double-ghost-surge', 'zoom-tunnel-burst', 'impact-strobe-rails', 'luminance-flare', 'rgb-kinetic-split']
@@ -80,16 +66,11 @@ function pickMotionLanguage(activeIndex: number, line: LyricLine | null): MixMot
   return pool[idx === prevIdx ? (idx + 1) % pool.length : idx];
 }
 
-function pickTransitionVector(activeIndex: number, line: LyricLine | null): TransitionVector {
-  const h = hashLine(activeIndex + 19, line?.text ?? '');
-  return TRANSITION_VECTORS[(h + activeIndex) % TRANSITION_VECTORS.length];
-}
-
 interface OutgoingSnapshot {
   line: LyricLine;
   activeIndex: number;
   language: MixMotionLanguage;
-  transition: TransitionVector;
+  transition: CinematicTransitionId;
   finalProgress: number;
   startedAt: number;
 }
@@ -98,7 +79,7 @@ interface LayerProps {
   line: LyricLine;
   activeIndex: number;
   language: MixMotionLanguage;
-  transition: TransitionVector;
+  transition: CinematicTransitionId;
   lineProgress: number;
   progressMs: number;
   beatEnergy: number;
@@ -107,101 +88,6 @@ interface LayerProps {
   isOutgoing?: boolean;
   /** 0..1 for outgoing dissolve OR 0..1 for incoming arrival */
   transProgress: number;
-}
-
-function computeTransitionTransform(
-  transition: TransitionVector,
-  isOutgoing: boolean,
-  transProgress: number,
-  amp: number,
-): { transform: string; blur: number; opacity: number } {
-  if (isOutgoing) {
-    const e = easeInOutSine(transProgress);
-    const opacity = Math.max(0, 1 - e * 1.15);
-    const blur = e * 15;
-    switch (transition) {
-      case 'whip-left':
-        return {
-          transform: `translate3d(${(-e * 240 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + e * 0.24).toFixed(3)})`,
-          blur: e * 18,
-          opacity,
-        };
-      case 'whip-right':
-        return {
-          transform: `translate3d(${(e * 240 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + e * 0.24).toFixed(3)})`,
-          blur: e * 18,
-          opacity,
-        };
-      case 'zoom-through':
-        return {
-          transform: `translate3d(0, 0, ${(e * 220 * amp).toFixed(1)}px) scale(${(1 + e * 0.45 * amp).toFixed(3)})`,
-          blur: e * 18,
-          opacity,
-        };
-      case 'zoom-pull':
-        return {
-          transform: `translate3d(0, 0, ${(-e * 180 * amp).toFixed(1)}px) scale(${(1 - e * 0.32 * amp).toFixed(3)})`,
-          blur: e * 14,
-          opacity,
-        };
-      case 'crane-lift':
-        return {
-          transform: `translate3d(0, ${(-e * 110 * amp).toFixed(1)}px, 0) scale(${(1 - e * 0.08).toFixed(3)})`,
-          blur,
-          opacity,
-        };
-      case 'roll-dissolve':
-        return {
-          transform: `translate3d(0, 0, ${(-e * 90).toFixed(1)}px) rotate(${(e * 9 * amp).toFixed(2)}deg) scale(${(1 - e * 0.14).toFixed(3)})`,
-          blur,
-          opacity,
-        };
-    }
-  } else {
-    // Incoming arrival (transProgress 0 -> 1)
-    const e = easeOutQuint(transProgress);
-    const rem = 1 - e;
-    const opacity = Math.max(0.05, Math.min(1, e * 1.25));
-    const blur = rem * 12;
-    switch (transition) {
-      case 'whip-left':
-        return {
-          transform: `translate3d(${(rem * 210 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + rem * 0.22).toFixed(3)})`,
-          blur: rem * 15,
-          opacity,
-        };
-      case 'whip-right':
-        return {
-          transform: `translate3d(${(-rem * 210 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + rem * 0.22).toFixed(3)})`,
-          blur: rem * 15,
-          opacity,
-        };
-      case 'zoom-through':
-        return {
-          transform: `translate3d(0, 0, ${(-rem * 240 * amp).toFixed(1)}px) scale(${(1 - rem * 0.34 * amp).toFixed(3)})`,
-          blur: rem * 14,
-          opacity,
-        };
-      case 'zoom-pull':
-        return {
-          transform: `translate3d(0, 0, ${(rem * 170 * amp).toFixed(1)}px) scale(${(1 + rem * 0.34 * amp).toFixed(3)})`,
-          blur: rem * 13,
-          opacity,
-        };
-      case 'crane-lift':
-        return {
-          transform: `translate3d(0, ${(rem * 105 * amp).toFixed(1)}px, 0)`,
-          blur,
-          opacity,
-        };
-      case 'roll-dissolve':
-        return {
-          transform: `rotate(${(-rem * 8 * amp).toFixed(2)}deg) scale(${(1 + rem * 0.14).toFixed(3)})`,
-          blur,
-          opacity,
-        };
-    }
-  }
 }
 
 const MixMotionLayer: React.FC<LayerProps> = ({
@@ -249,7 +135,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
     ? `${(-rgbShift).toFixed(1)}px 0 ${(8 * bloom).toFixed(1)}px rgba(95, 228, 255, 0.56), ${rgbShift.toFixed(1)}px 0 ${(8 * bloom).toFixed(1)}px rgba(255, 80, 165, 0.5), 0 0 ${(22 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.94), 0 0 ${(58 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.42)`
     : `0 0 ${(20 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.95), 0 0 ${(54 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.44)`;
 
-  const tr = computeTransitionTransform(transition, isOutgoing, transProgress, amp);
+  const tr = evaluateCinematicTransition(transition, isOutgoing, transProgress, amp);
 
   const indexed = words.map((segment, index) => ({ segment, index }));
   const splitRows = () => {
@@ -823,13 +709,16 @@ export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
   const { currentLine, activeIndex, lineProgress, progressMs, beatEnergy, tempo, settings } = ctx;
 
   const currentLang = useMemo(() => pickMotionLanguage(activeIndex, currentLine), [activeIndex, currentLine]);
-  const currentTrans = useMemo(() => pickTransitionVector(activeIndex, currentLine), [activeIndex, currentLine]);
+  const currentTrans = useMemo(
+    () => pickCinematicTransition(activeIndex, currentLine?.id ?? ''),
+    [activeIndex, currentLine],
+  );
 
   const prevStateRef = useRef<{
     line: LyricLine | null;
     activeIndex: number;
     language: MixMotionLanguage;
-    transition: TransitionVector;
+    transition: CinematicTransitionId;
     progress: number;
     enteredAt: number;
   }>({

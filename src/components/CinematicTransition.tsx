@@ -1,33 +1,15 @@
 import React, { useRef } from 'react';
 import { LyricLine, TempoProfile, ThemeId, VisualSettings } from '../types';
-import { easeInOutSine, easeOutQuint } from '../lib/choreography';
-
-type StageVector =
-  | 'whip-left'
-  | 'whip-right'
-  | 'zoom-through'
-  | 'zoom-pull'
-  | 'crane-lift'
-  | 'roll-dissolve';
-
-const VECTORS: StageVector[] = [
-  'zoom-through',
-  'whip-left',
-  'crane-lift',
-  'whip-right',
-  'zoom-pull',
-  'roll-dissolve',
-];
-
-function pickVector(activeIndex: number, id: string): StageVector {
-  let h = activeIndex * 37;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return VECTORS[h % VECTORS.length];
-}
+import { easeOutQuint } from '../lib/choreography';
+import {
+  CinematicTransitionId,
+  evaluateCinematicTransition,
+  pickCinematicTransition,
+} from '../lib/transitions';
 
 interface OutgoingGhost {
   line: LyricLine;
-  vector: StageVector;
+  vector: CinematicTransitionId;
   startedAt: number;
 }
 
@@ -44,9 +26,9 @@ interface CinematicTransitionProps {
 
 /**
  * Universal cinematic transition wrapper applied across ALL modes (CRT 3D, Overlay,
- * Ghost, White Studio, Luminance, Obsidian) so every single theme enjoys:
- *  1) Dual-layer smooth outgoing/incoming whip, zoom, crane & roll crossfades
- *  2) Special stereo-whisper rendering for pure parenthetical "(backing vocal)" lines
+ * Ghost, White Studio, Luminance, Obsidian) powering all 14 silky whip/zoom/crane/
+ * roll/diagonal/3D-tilt/anamorphic/bokeh transitions plus stereo-whisper rendering
+ * for pure parenthetical "(backing vocal)" lines.
  */
 export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   themeId,
@@ -59,7 +41,7 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   children,
 }) => {
   const now = performance.now();
-  const prevRef = useRef<{ line: LyricLine | null; enteredAt: number; vector: StageVector }>({
+  const prevRef = useRef<{ line: LyricLine | null; enteredAt: number; vector: CinematicTransitionId }>({
     line: currentLine,
     enteredAt: now,
     vector: 'zoom-through',
@@ -67,7 +49,7 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   const outgoingRef = useRef<OutgoingGhost | null>(null);
 
   if (currentLine && prevRef.current.line && currentLine.id !== prevRef.current.line.id) {
-    const vector = pickVector(activeIndex, currentLine.id);
+    const vector = pickCinematicTransition(activeIndex, currentLine.id);
     outgoingRef.current = {
       line: prevRef.current.line,
       vector,
@@ -78,7 +60,7 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
     prevRef.current = { line: currentLine, enteredAt: now, vector: 'zoom-through' };
   }
 
-  // KineticMix handles its own dual-layer crossfade natively; still give pure backing vocals stereo treatment!
+  // Special stereo whisper rendering for pure parenthetical "(backing vocal)" lines across ALL modes
   const isPureBacking = Boolean(currentLine?.isPureBacking);
   if (isPureBacking && currentLine) {
     const enter = easeOutQuint(Math.min(1, lineProgress / 0.28));
@@ -130,12 +112,12 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
 
   const durationMs =
     tempo.phase === 'drop'
-      ? 340
+      ? 350
       : tempo.vibe === 'hype'
-        ? 420
+        ? 440
         : tempo.vibe === 'slow'
-          ? 740
-          : 540;
+          ? 760
+          : 560;
 
   let activeOut: { ghost: OutgoingGhost; p: number } | null = null;
   if (outgoingRef.current) {
@@ -151,52 +133,23 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   }
 
   const inProgress = Math.max(0, Math.min(1, (now - prevRef.current.enteredAt) / durationMs));
-  const inEase = easeOutQuint(inProgress);
-  const rem = 1 - inEase;
-  const amp = Math.min(1.25, settings.motionIntensity * 0.78);
-  const vec = prevRef.current.vector;
+  const amp = Math.min(1.15, settings.motionIntensity * 0.72);
 
-  let inTransform = '';
-  let outTransform = '';
-  const outEase = activeOut ? easeInOutSine(activeOut.p) : 0;
-
-  switch (vec) {
-    case 'whip-left':
-      inTransform = `translate3d(${(rem * 110 * amp).toFixed(1)}px, 0, 0)`;
-      outTransform = `translate3d(${(-outEase * 150 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + outEase * 0.14).toFixed(3)})`;
-      break;
-    case 'whip-right':
-      inTransform = `translate3d(${(-rem * 110 * amp).toFixed(1)}px, 0, 0)`;
-      outTransform = `translate3d(${(outEase * 150 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + outEase * 0.14).toFixed(3)})`;
-      break;
-    case 'zoom-through':
-      inTransform = `scale(${(1 - rem * 0.16 * amp).toFixed(3)})`;
-      outTransform = `scale(${(1 + outEase * 0.28 * amp).toFixed(3)})`;
-      break;
-    case 'zoom-pull':
-      inTransform = `scale(${(1 + rem * 0.16 * amp).toFixed(3)})`;
-      outTransform = `scale(${(1 - outEase * 0.22 * amp).toFixed(3)})`;
-      break;
-    case 'crane-lift':
-      inTransform = `translate3d(0, ${(rem * 54 * amp).toFixed(1)}px, 0)`;
-      outTransform = `translate3d(0, ${(-outEase * 72 * amp).toFixed(1)}px, 0)`;
-      break;
-    case 'roll-dissolve':
-      inTransform = `rotate(${(-rem * 4.2 * amp).toFixed(2)}deg) scale(${(1 + rem * 0.08 * amp).toFixed(3)})`;
-      outTransform = `rotate(${(outEase * 5.2 * amp).toFixed(2)}deg) scale(${(1 - outEase * 0.1 * amp).toFixed(3)})`;
-      break;
-  }
+  const inFrame = evaluateCinematicTransition(prevRef.current.vector, false, inProgress, amp);
+  const outFrame = activeOut
+    ? evaluateCinematicTransition(activeOut.ghost.vector, true, activeOut.p, amp)
+    : null;
 
   return (
     <div className="lyra-cine-wrapper">
-      {activeOut && (
+      {activeOut && outFrame && (
         <div
           className={`lyra-cine-outgoing ${isLightTheme ? 'is-light' : ''}`}
           aria-hidden="true"
           style={{
-            opacity: Math.max(0, (1 - outEase) * 0.52),
-            filter: `blur(${(2 + outEase * 14).toFixed(1)}px)`,
-            transform: outTransform,
+            opacity: outFrame.opacity * 0.52,
+            filter: `blur(${(2 + outFrame.blur * 0.95).toFixed(1)}px)`,
+            transform: outFrame.transform,
           }}
         >
           {activeOut.ghost.line.text}
@@ -206,9 +159,9 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
       <div
         className="lyra-cine-incoming"
         style={{
-          opacity: Math.max(0.2, inEase),
-          filter: rem > 0.04 ? `blur(${(rem * 7).toFixed(1)}px)` : 'none',
-          transform: rem > 0.005 ? inTransform : 'none',
+          opacity: Math.max(0.22, inFrame.opacity),
+          filter: inFrame.blur > 0.35 ? `blur(${(inFrame.blur * 0.65).toFixed(1)}px)` : 'none',
+          transform: inProgress < 0.985 ? inFrame.transform : 'none',
         }}
       >
         {children}
