@@ -1,0 +1,534 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActiveLyricContext,
+  AspectMode,
+  LyricLine,
+  LyricStatus,
+  PlaybackSource,
+  THEMES,
+  ThemeId,
+  TrackInfo,
+  VisualSettings,
+} from './types';
+import { DEMO_TRACKS } from './lib/demoTracks';
+import {
+  SearchLyricResult,
+  fetchLyricsForTrack,
+  findActiveLineIndex,
+  parseLrc,
+  parsePlainLyrics,
+} from './lib/lyrics';
+import {
+  controlSpotifyPlayback,
+  fetchSpotifyCurrentlyPlaying,
+  handleSpotifyCallback,
+  isSpotifyAuthenticated,
+} from './lib/spotify';
+import { computeAudioDynamics } from './lib/audioPulse';
+import { CanvasEffects } from './components/CanvasEffects';
+import { CrtSpatialTheme } from './components/themes/CrtSpatialTheme';
+import { GlowOverlayTheme } from './components/themes/GlowOverlayTheme';
+import { GhostSerifTheme } from './components/themes/GhostSerifTheme';
+import { WhiteStudioTheme } from './components/themes/WhiteStudioTheme';
+import { LuminanceRevealTheme } from './components/themes/LuminanceRevealTheme';
+import { AmberHudTheme } from './components/themes/AmberHudTheme';
+import { ControlDock } from './components/ControlDock';
+import { SpotifyModal } from './components/SpotifyModal';
+
+const SETTINGS_STORAGE_KEY = 'lyra_visual_settings_v1';
+
+const DEFAULT_SETTINGS: VisualSettings = {
+  theme: 'crt-spatial',
+  aspect: 'full',
+  scanlines: false,
+  grain: true,
+  chromatic: true,
+  bloom: 1.05,
+  ambientGlow: false,
+  syncOffsetMs: 0,
+  cleanMode: false,
+};
+
+function loadInitialSettings(): VisualSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<VisualSettings>;
+    return { ...DEFAULT_SETTINGS, ...parsed, cleanMode: false };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export const App: React.FC = () => {
+  const [settings, setSettings] = useState<VisualSettings>(loadInitialSettings);
+  const [source, setSource] = useState<PlaybackSource>(() =>
+    isSpotifyAuthenticated() ? 'spotify' : 'demo',
+  );
+  const [spotifyConnected, setSpotifyConnected] = useState<boolean>(isSpotifyAuthenticated);
+  const [spotifyModalOpen, setSpotifyModalOpen] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+
+  const [demoIndex, setDemoIndex] = useState(0);
+  const [track, setTrack] = useState<TrackInfo>(DEMO_TRACKS[0].track);
+  const [lines, setLines] = useState<LyricLine[]>(DEMO_TRACKS[0].lines);
+  const [lyricStatus, setLyricStatus] = useState<LyricStatus>('synced');
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [progressMs, setProgressMs] = useState(400);
+  const [hudVisible, setHudVisible] = useState(true);
+
+  // High-precision playback anchor for buttery 60fps local interpolation
+  const anchorRef = useRef({
+    progressMs: 400,
+    capturedAt: performance.now(),
+    isPlaying: true,
+    durationMs: DEMO_TRACKS[0].track.durationMs,
+  });
+
+  const lastTrackIdRef = useRef<string>(DEMO_TRACKS[0].track.id);
+  const hideTimerRef = useRef<number | null>(null);
+
+  const updateSettings = useCallback((patch: Partial<VisualSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const flashNote = useCallback((msg: string) => {
+    setStatusNote(msg);
+    window.setTimeout(() => {
+      setStatusNote((curr) => (curr === msg ? null : curr));
+    }, 3200);
+  }, []);
+
+  // Handle Spotify OAuth PKCE callback on page load
+  useEffect(() => {
+    let active = true;
+    handleSpotifyCallback().then((res) => {
+      if (!active) return;
+      if (res.connected) {
+        setSpotifyConnected(true);
+        setSource('spotify');
+        setAuthError(null);
+        flashNote('Connected to Spotify');
+      } else if (res.error) {
+        setAuthError(res.error);
+        setSpotifyModalOpen(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [flashNote]);
+
+  // Spotify live polling loop (drift-compensated, rate-limit safe)
+  useEffect(() => {
+    if (source !== 'spotify' || !spotifyConnected) return;
+
+    let cancelled = false;
+    let timeoutId: number | undefined;
+
+    const poll = async () => {
+      try {
+        const snap = await fetchSpotifyCurrentlyPlaying();
+        if (cancelled) return;
+
+        if (snap.authExpired) {
+          setSpotifyConnected(false);
+          setSource('demo');
+          setAuthError('Spotify session expired. Please reconnect.');
+          return;
+        }
+
+        if (snap.retryAfterMs) {
+          timeoutId = window.setTimeout(poll, snap.retryAfterMs);
+          return;
+        }
+
+        if (snap.track) {
+          const isNewTrack = snap.track.id !== lastTrackIdRef.current;
+          if (isNewTrack) {
+            lastTrackIdRef.current = snap.track.id;
+            setTrack(snap.track);
+            setLyricStatus('loading');
+            fetchLyricsForTrack(snap.track).then((bundle) => {
+              if (cancelled || lastTrackIdRef.current !== snap.track?.id) return;
+              setLines(bundle.lines);
+              setLyricStatus(bundle.status);
+            });
+          }
+
+          // Smoothly update anchor only if drift > 260ms, track changed, or play state changed
+          const predicted =
+            anchorRef.current.progressMs +
+            (anchorRef.current.isPlaying ? snap.fetchedAt - anchorRef.current.capturedAt : 0);
+          const drift = Math.abs(predicted - snap.progressMs);
+
+          if (isNewTrack || drift > 260 || anchorRef.current.isPlaying !== snap.isPlaying) {
+            anchorRef.current = {
+              progressMs: snap.progressMs,
+              capturedAt: snap.fetchedAt,
+              isPlaying: snap.isPlaying,
+              durationMs: snap.track.durationMs,
+            };
+            setProgressMs(snap.progressMs);
+          }
+
+          setIsPlaying(snap.isPlaying);
+        } else {
+          setIsPlaying(false);
+          anchorRef.current.isPlaying = false;
+        }
+      } catch {
+        // Keep last state silently on transient network blip
+      }
+
+      if (!cancelled) {
+        timeoutId = window.setTimeout(poll, 2400);
+      }
+    };
+
+    poll();
+    return () => {
+      cancelled = true;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [source, spotifyConnected]);
+
+  // 60 FPS animation frame clock for fluid per-letter luminance & beat dynamics
+  useEffect(() => {
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const anchor = anchorRef.current;
+      if (anchor.isPlaying) {
+        const elapsed = now - anchor.capturedAt;
+        let nextMs = anchor.progressMs + elapsed;
+
+        if (anchor.durationMs > 0 && nextMs >= anchor.durationMs) {
+          if (source !== 'spotify') {
+            // Loop smoothly in demo / LRCLIB preview mode
+            nextMs = nextMs % anchor.durationMs;
+            anchor.progressMs = nextMs;
+            anchor.capturedAt = now;
+          } else {
+            nextMs = anchor.durationMs;
+          }
+        }
+        setProgressMs(nextMs);
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [source]);
+
+  // Auto-hide HUD controls after 3.2s of pointer inactivity
+  useEffect(() => {
+    const wakeHud = () => {
+      setHudVisible(true);
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+      }
+      hideTimerRef.current = window.setTimeout(() => {
+        setHudVisible(false);
+      }, 3200);
+    };
+
+    wakeHud();
+    window.addEventListener('pointermove', wakeHud, { passive: true });
+    window.addEventListener('keydown', wakeHud);
+    return () => {
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      window.removeEventListener('pointermove', wakeHud);
+      window.removeEventListener('keydown', wakeHud);
+    };
+  }, []);
+
+  const loadDemoTrack = useCallback((idx: number, autoTheme = false) => {
+    const safeIdx = ((idx % DEMO_TRACKS.length) + DEMO_TRACKS.length) % DEMO_TRACKS.length;
+    const demo = DEMO_TRACKS[safeIdx];
+    setSource('demo');
+    setDemoIndex(safeIdx);
+    lastTrackIdRef.current = demo.track.id;
+    setTrack(demo.track);
+    setLines(demo.lines);
+    setLyricStatus('synced');
+    setIsPlaying(true);
+    setProgressMs(250);
+    anchorRef.current = {
+      progressMs: 250,
+      capturedAt: performance.now(),
+      isPlaying: true,
+      durationMs: demo.track.durationMs,
+    };
+    if (autoTheme) {
+      updateSettings({ theme: demo.recommendedTheme });
+    }
+  }, [updateSettings]);
+
+  const handleLoadSearchTrack = useCallback((result: SearchLyricResult) => {
+    const parsed = result.syncedLyrics
+      ? parseLrc(result.syncedLyrics, result.durationMs)
+      : result.plainLyrics
+        ? parsePlainLyrics(result.plainLyrics, result.durationMs)
+        : [];
+
+    const firstMs = parsed[0]?.timeMs ? Math.max(0, parsed[0].timeMs - 500) : 0;
+
+    const previewTrack: TrackInfo = {
+      id: `lrclib-${result.id}`,
+      name: result.trackName,
+      artist: result.artistName,
+      album: result.albumName,
+      albumArt: DEMO_TRACKS[0].track.albumArt,
+      durationMs: result.durationMs,
+      bpm: 102,
+    };
+
+    setSource('search');
+    lastTrackIdRef.current = previewTrack.id;
+    setTrack(previewTrack);
+    setLines(parsed);
+    setLyricStatus(result.hasSynced ? 'synced' : 'plain');
+    setIsPlaying(true);
+    setProgressMs(firstMs);
+    anchorRef.current = {
+      progressMs: firstMs,
+      capturedAt: performance.now(),
+      isPlaying: true,
+      durationMs: previewTrack.durationMs,
+    };
+  }, []);
+
+  const handleTogglePlay = useCallback(async () => {
+    if (source === 'spotify') {
+      const action = isPlaying ? 'pause' : 'play';
+      const res = await controlSpotifyPlayback(action);
+      if (!res.ok && res.error) {
+        flashNote(res.error);
+        return;
+      }
+      const now = performance.now();
+      anchorRef.current.progressMs = progressMs;
+      anchorRef.current.capturedAt = now;
+      anchorRef.current.isPlaying = !isPlaying;
+      setIsPlaying(!isPlaying);
+      return;
+    }
+
+    const now = performance.now();
+    anchorRef.current.progressMs = progressMs;
+    anchorRef.current.capturedAt = now;
+    anchorRef.current.isPlaying = !isPlaying;
+    setIsPlaying(!isPlaying);
+  }, [source, isPlaying, progressMs, flashNote]);
+
+  const handlePrev = useCallback(async () => {
+    if (source === 'spotify') {
+      const res = await controlSpotifyPlayback('previous');
+      if (!res.ok && res.error) flashNote(res.error);
+      return;
+    }
+    loadDemoTrack(demoIndex - 1);
+  }, [source, demoIndex, loadDemoTrack, flashNote]);
+
+  const handleNext = useCallback(async () => {
+    if (source === 'spotify') {
+      const res = await controlSpotifyPlayback('next');
+      if (!res.ok && res.error) flashNote(res.error);
+      return;
+    }
+    loadDemoTrack(demoIndex + 1);
+  }, [source, demoIndex, loadDemoTrack, flashNote]);
+
+  const handleSeek = useCallback((ms: number) => {
+    anchorRef.current.progressMs = ms;
+    anchorRef.current.capturedAt = performance.now();
+    setProgressMs(ms);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  // Global keyboard shortcuts (1-6 themes, Space play/pause, H clean mode, [ ] offset, A aspect, F fullscreen)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (e.key >= '1' && e.key <= '6') {
+        const picked = THEMES[Number(e.key) - 1];
+        if (picked) updateSettings({ theme: picked.id });
+        return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handleTogglePlay();
+      } else if (e.key === 'h' || e.key === 'H') {
+        updateSettings({ cleanMode: !settings.cleanMode });
+      } else if (e.key === 'f' || e.key === 'F') {
+        handleToggleFullscreen();
+      } else if (e.key === '[') {
+        updateSettings({ syncOffsetMs: Math.max(-3000, settings.syncOffsetMs - 100) });
+      } else if (e.key === ']') {
+        updateSettings({ syncOffsetMs: Math.min(3000, settings.syncOffsetMs + 100) });
+      } else if (e.key === 'a' || e.key === 'A') {
+        const order: AspectMode[] = ['full', '16:9', '4:3'];
+        const nextAspect = order[(order.indexOf(settings.aspect) + 1) % order.length];
+        updateSettings({ aspect: nextAspect });
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    settings.cleanMode,
+    settings.syncOffsetMs,
+    settings.aspect,
+    updateSettings,
+    handleTogglePlay,
+    handleToggleFullscreen,
+  ]);
+
+  const effectiveMs = Math.max(0, progressMs + settings.syncOffsetMs);
+  const activeIndex = useMemo(() => findActiveLineIndex(lines, effectiveMs), [lines, effectiveMs]);
+
+  const currentLine = activeIndex >= 0 ? lines[activeIndex] : lines[0] ?? null;
+  const prevLine = activeIndex > 0 ? lines[activeIndex - 1] : null;
+  const nextLine = activeIndex >= 0 && activeIndex + 1 < lines.length ? lines[activeIndex + 1] : null;
+
+  const lineProgress = useMemo(() => {
+    if (!currentLine) return 0;
+    if (activeIndex < 0) return 0.15;
+    const span = Math.max(400, currentLine.endTimeMs - currentLine.timeMs);
+    return Math.max(0, Math.min(1, (effectiveMs - currentLine.timeMs) / span));
+  }, [currentLine, activeIndex, effectiveMs]);
+
+  const { beatEnergy, spectrum } = useMemo(
+    () => computeAudioDynamics(progressMs, isPlaying, track.bpm ?? 104),
+    [progressMs, isPlaying, track.bpm],
+  );
+
+  const activeThemeMeta = THEMES.find((t) => t.id === settings.theme) ?? THEMES[0];
+  const isLightTheme = Boolean(activeThemeMeta.isLight);
+
+  const lyricCtx: ActiveLyricContext = {
+    track,
+    lines,
+    activeIndex,
+    currentLine,
+    prevLine,
+    nextLine,
+    lineProgress,
+    progressMs: effectiveMs,
+    isPlaying,
+    beatEnergy,
+    spectrum,
+    settings,
+  };
+
+  const renderTheme = (themeId: ThemeId) => {
+    if (lyricStatus === 'instrumental' || (lyricStatus === 'not-found' && lines.length === 0)) {
+      return (
+        <div className={`theme-stage theme-empty ${isLightTheme ? 'is-light' : ''}`}>
+          <div className="empty-title">{track.name.toUpperCase()}</div>
+          <div className="empty-sub">
+            {lyricStatus === 'instrumental'
+              ? 'INSTRUMENTAL TRACK'
+              : 'NO SYNCED LYRICS FOUND ON LRCLIB'}
+          </div>
+        </div>
+      );
+    }
+
+    switch (themeId) {
+      case 'crt-spatial':
+        return <CrtSpatialTheme ctx={lyricCtx} />;
+      case 'glow-overlay':
+        return <GlowOverlayTheme ctx={lyricCtx} />;
+      case 'ghost-serif':
+        return <GhostSerifTheme ctx={lyricCtx} />;
+      case 'white-studio':
+        return <WhiteStudioTheme ctx={lyricCtx} />;
+      case 'luminance-reveal':
+        return <LuminanceRevealTheme ctx={lyricCtx} />;
+      case 'amber-hud':
+        return <AmberHudTheme ctx={lyricCtx} />;
+    }
+  };
+
+  const aspectClass =
+    settings.aspect === '16:9'
+      ? 'frame-16-9'
+      : settings.aspect === '4:3'
+        ? 'frame-4-3'
+        : 'frame-full';
+
+  return (
+    <main className={`lyra-shell ${isLightTheme ? 'is-light-bg' : 'is-dark-bg'}`}>
+      <div className={`lyra-viewport ${aspectClass} ${isLightTheme ? 'is-light-stage' : ''}`}>
+        {renderTheme(settings.theme)}
+        <CanvasEffects
+          settings={settings}
+          isLightTheme={isLightTheme}
+          albumArt={track.albumArt}
+          beatEnergy={beatEnergy}
+        />
+      </div>
+
+      <ControlDock
+        visible={hudVisible}
+        isLightTheme={isLightTheme}
+        source={source}
+        spotifyConnected={spotifyConnected}
+        track={track}
+        progressMs={progressMs}
+        isPlaying={isPlaying}
+        lyricStatus={lyricStatus}
+        settings={settings}
+        activeDemoIndex={demoIndex}
+        statusNote={statusNote}
+        onSelectTheme={(theme) => updateSettings({ theme })}
+        onUpdateSettings={updateSettings}
+        onTogglePlay={handleTogglePlay}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onSeek={handleSeek}
+        onSelectDemo={(idx) => loadDemoTrack(idx, true)}
+        onLoadSearchTrack={handleLoadSearchTrack}
+        onOpenSpotifyModal={() => setSpotifyModalOpen(true)}
+        onSwitchToSpotify={() => setSource('spotify')}
+        onToggleFullscreen={handleToggleFullscreen}
+      />
+
+      <SpotifyModal
+        open={spotifyModalOpen}
+        isConnected={spotifyConnected}
+        errorMessage={authError}
+        onClose={() => setSpotifyModalOpen(false)}
+        onDisconnected={() => {
+          setSpotifyConnected(false);
+          loadDemoTrack(0);
+        }}
+      />
+    </main>
+  );
+};
+
+export default App;
