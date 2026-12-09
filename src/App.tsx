@@ -21,10 +21,12 @@ import {
 import {
   controlSpotifyPlayback,
   fetchSpotifyCurrentlyPlaying,
+  fetchSpotifyTrackBpm,
   handleSpotifyCallback,
   isSpotifyAuthenticated,
 } from './lib/spotify';
 import { computeAudioDynamics } from './lib/audioPulse';
+import { computeTempoProfile } from './lib/tempo';
 import { CanvasEffects } from './components/CanvasEffects';
 import { CrtSpatialTheme } from './components/themes/CrtSpatialTheme';
 import { GlowOverlayTheme } from './components/themes/GlowOverlayTheme';
@@ -38,12 +40,14 @@ import { SpotifyModal } from './components/SpotifyModal';
 const SETTINGS_STORAGE_KEY = 'lyra_visual_settings_v1';
 
 const DEFAULT_SETTINGS: VisualSettings = {
-  theme: 'crt-spatial',
+  theme: 'amber-hud',
   aspect: 'full',
   scanlines: false,
   grain: true,
   chromatic: true,
   bloom: 1.05,
+  motionIntensity: 1.05,
+  wordIcons: true,
   ambientGlow: false,
   syncOffsetMs: 0,
   cleanMode: false,
@@ -162,6 +166,10 @@ export const App: React.FC = () => {
               if (cancelled || lastTrackIdRef.current !== snap.track?.id) return;
               setLines(bundle.lines);
               setLyricStatus(bundle.status);
+            });
+            fetchSpotifyTrackBpm(snap.track.id).then((bpm) => {
+              if (cancelled || !bpm || lastTrackIdRef.current !== snap.track?.id) return;
+              setTrack((prev) => (prev.id === snap.track?.id ? { ...prev, bpm } : prev));
             });
           }
 
@@ -420,9 +428,14 @@ export const App: React.FC = () => {
     return Math.max(0, Math.min(1, (effectiveMs - currentLine.timeMs) / span));
   }, [currentLine, activeIndex, effectiveMs]);
 
+  const tempo = useMemo(
+    () => computeTempoProfile(lines, activeIndex, track.bpm),
+    [lines, activeIndex, track.bpm],
+  );
+
   const { beatEnergy, spectrum } = useMemo(
-    () => computeAudioDynamics(progressMs, isPlaying, track.bpm ?? 104),
-    [progressMs, isPlaying, track.bpm],
+    () => computeAudioDynamics(progressMs, isPlaying, tempo.bpm),
+    [progressMs, isPlaying, tempo.bpm],
   );
 
   const activeThemeMeta = THEMES.find((t) => t.id === settings.theme) ?? THEMES[0];
@@ -440,6 +453,7 @@ export const App: React.FC = () => {
     isPlaying,
     beatEnergy,
     spectrum,
+    tempo,
     settings,
   };
 
@@ -501,6 +515,7 @@ export const App: React.FC = () => {
         progressMs={progressMs}
         isPlaying={isPlaying}
         lyricStatus={lyricStatus}
+        tempo={tempo}
         settings={settings}
         activeDemoIndex={demoIndex}
         statusNote={statusNote}

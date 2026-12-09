@@ -326,6 +326,7 @@ body,
 }
 
 .overlay-word {
+  position: relative;
   display: inline-block;
   font-family: var(--font-sans);
   font-weight: 700;
@@ -334,6 +335,10 @@ body,
   line-height: 1.04;
   color: #ffffff;
   will-change: transform, opacity, filter;
+}
+
+.overlay-word.is-hero {
+  font-size: clamp(2.35rem, 6.4vw, 5.75rem);
 }
 
 /* ==========================================================================
@@ -368,14 +373,33 @@ body,
   position: relative;
   z-index: 2;
   max-width: 92%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.24em 0.34em;
   text-align: center;
   font-family: var(--font-editorial);
   font-weight: 800;
   font-size: clamp(2.2rem, 6.2vw, 5.8rem);
   letter-spacing: -0.02em;
-  line-height: 1.05;
+  line-height: 1.08;
   color: #ffffff;
   will-change: transform, opacity, filter;
+}
+
+.ghost-foreground-text.is-italic {
+  font-style: italic;
+}
+
+.ghost-word {
+  position: relative;
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+.ghost-word.is-hero {
+  font-size: 1.12em;
 }
 
 .ghost-watermark {
@@ -442,9 +466,18 @@ body,
   color: #161618;
 }
 
+.studio-phrase.is-italic {
+  font-style: italic;
+}
+
 .studio-word {
+  position: relative;
   display: inline-block;
   will-change: transform, opacity;
+}
+
+.studio-word.is-hero {
+  font-weight: 700;
 }
 
 .studio-next-hint {
@@ -668,7 +701,18 @@ body,
   font-weight: 700;
   font-size: clamp(2.1rem, 5.8vw, 5.2rem);
   letter-spacing: 0.015em;
-  line-height: 1.15;
+  line-height: 1.24;
+  will-change: transform, opacity;
+}
+
+.luminance-line.is-italic {
+  font-style: italic;
+}
+
+.luminance-word-wrap {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
 }
 
 .luminance-char {
@@ -771,13 +815,81 @@ body,
   box-shadow: 0 0 10px rgba(255, 184, 77, 0.75);
 }
 
+.amber-semantic-emblem {
+  position: absolute;
+  z-index: 2;
+  color: #ffd27d;
+  filter: drop-shadow(0 0 28px rgba(255, 184, 77, 0.55));
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
 .amber-phrase {
   position: relative;
   z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.16em 0.3em;
   text-align: center;
   max-width: 88%;
   color: #ffd78a;
   will-change: transform, opacity, filter;
+}
+
+.amber-word {
+  position: relative;
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+.amber-word.is-hero {
+  font-size: 1.12em;
+}
+
+/* ==========================================================================
+   FLOATING SEMANTIC WORD MOTIF ICONS (Crown, Glock, Horns, Flame, Eye, etc.)
+   ========================================================================== */
+
+.lyra-word-motif {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 6;
+}
+
+.lyra-word-motif.tone-white {
+  color: #ffffff;
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 0 28px rgba(255, 255, 255, 0.42));
+}
+
+.lyra-word-motif.tone-cyan {
+  color: #e0f7ff;
+  filter: drop-shadow(-2px 0 6px rgba(0, 235, 255, 0.72))
+    drop-shadow(2px 0 6px rgba(255, 60, 145, 0.58))
+    drop-shadow(0 0 16px rgba(255, 255, 255, 0.8));
+}
+
+.lyra-word-motif.tone-amber {
+  color: #ffd78a;
+  filter: drop-shadow(0 0 14px rgba(255, 184, 77, 0.92))
+    drop-shadow(0 0 32px rgba(255, 140, 30, 0.5));
+}
+
+.lyra-word-motif.tone-ink {
+  color: #161618;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.14));
+}
+
+.crt-camera {
+  will-change: transform, opacity;
 }
 
 .amber-phrase.is-serif {

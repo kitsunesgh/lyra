@@ -1,58 +1,120 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ActiveLyricContext } from '../../types';
+import { computeLineChoreography, computeWordMotion } from '../../lib/choreography';
+import { findLineMotifs } from '../../lib/semanticIcons';
+import { WordMotifBadge } from '../WordMotifBadge';
 
 /**
  * Inspired by @musicalremedy1 ("Drowning"):
- * Pitch-black dusty canvas, high-contrast condensed display serif in all caps,
- * subtle turbulent edge distress filter, and a massive low-opacity ghost/echo
- * duplicate layered directly behind the foreground phrase.
+ * Pitch-black dusty editorial canvas, distressed condensed high-contrast display serif,
+ * giant opposing-parallax ghost/echo layer behind the active kinetic words,
+ * smooth tempo-coupled dolly motion & semantic icons above key words.
  */
 export const GhostSerifTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) => {
-  const { currentLine, track, lineProgress, beatEnergy, settings } = ctx;
+  const { currentLine, track, activeIndex, lineProgress, progressMs, beatEnergy, tempo, settings } = ctx;
   const bloom = settings.bloom;
-  const text = (currentLine?.text ?? track.name).toUpperCase();
+  const words = currentLine?.words ?? [];
+  const fullText = (currentLine?.text ?? track.name).toUpperCase();
 
-  // Sharp dramatic impact entrance
-  const enter = Math.min(1, lineProgress / 0.16);
-  const easeOut = 1 - Math.pow(1 - enter, 3);
+  const motifs = useMemo(() => findLineMotifs(words), [words]);
+  const motifByWord = useMemo(() => {
+    const map = new Map<number, (typeof motifs)[number]>();
+    motifs.forEach((m) => map.set(m.wordIndex, m));
+    return map;
+  }, [motifs]);
 
-  const fgScale = 1.08 - easeOut * 0.08 + beatEnergy * 0.015;
-  const ghostScale = 1.48 + lineProgress * 0.16 + beatEnergy * 0.03;
+  const choreo = computeLineChoreography(
+    currentLine,
+    activeIndex,
+    lineProgress,
+    progressMs,
+    beatEnergy,
+    tempo,
+    settings.motionIntensity,
+    motifs[0]?.wordIndex,
+  );
+
+  const { tx, ty, tz, scale, rx, ry, rz } = choreo.cameraTransform;
+
+  // Giant echo moves in opposing parallax direction for rich cinematic depth
+  const ghostScale = 1.48 + lineProgress * 0.22 * settings.motionIntensity + beatEnergy * 0.04;
+  const ghostX = -tx * 1.4;
+  const ghostY = -ty * 1.25;
 
   const fgShadow = settings.chromatic
-    ? `${(-1.8 * bloom).toFixed(1)}px 0 6px rgba(140, 220, 255, 0.35), ${(1.8 * bloom).toFixed(1)}px 0 6px rgba(255, 110, 150, 0.3), 0 0 ${(20 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.55)`
-    : `0 0 ${(18 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.5), 0 0 ${(44 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.2)`;
+    ? `${(-2 * bloom).toFixed(1)}px 0 7px rgba(140, 220, 255, 0.38), ${(2 * bloom).toFixed(1)}px 0 7px rgba(255, 110, 150, 0.34), 0 0 ${(22 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.58)`
+    : `0 0 ${(20 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.54), 0 0 ${(48 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.22)`;
 
   return (
     <div className="theme-stage theme-ghost-serif">
-      {/* Massive ghost echo behind the foreground line */}
+      {/* Massive parallax ghost echo */}
       <div
         key={`ghost-${currentLine?.id ?? 'idle'}`}
         className="ghost-echo-text"
         aria-hidden="true"
         style={{
-          opacity: 0.09 + easeOut * 0.06,
-          transform: `scale(${ghostScale.toFixed(3)})`,
+          opacity: (0.07 + choreo.envelope * 0.08),
+          letterSpacing: `${(choreo.trackingBoost * 1.4).toFixed(3)}em`,
+          transform: `translate3d(${ghostX.toFixed(1)}px, ${ghostY.toFixed(1)}px, 0) scale(${ghostScale.toFixed(3)}) rotate(${(-rz * 0.65).toFixed(2)}deg)`,
         }}
       >
-        {text}
+        {fullText}
       </div>
 
-      {/* Primary distressed editorial serif line */}
+      {/* Primary distressed editorial serif with per-word choreography */}
       <div
         key={`fg-${currentLine?.id ?? 'idle'}`}
-        className="ghost-foreground-text"
+        className={`ghost-foreground-text ${choreo.italicStyle ? 'is-italic' : ''}`}
         style={{
-          opacity: 0.2 + easeOut * 0.8,
-          transform: `scale(${fgScale.toFixed(3)})`,
-          textShadow: fgShadow,
-          filter: `url(#lyra-distress) blur(${((1 - easeOut) * 5).toFixed(1)}px)`,
+          opacity: choreo.envelope,
+          letterSpacing: `${choreo.trackingBoost.toFixed(3)}em`,
+          transform: `perspective(920px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${(rx * 0.65).toFixed(2)}deg) rotateY(${(ry * 0.65).toFixed(2)}deg) rotateZ(${(rz * 0.7).toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+          filter: 'url(#lyra-distress)',
         }}
       >
-        {text}
+        {words.map((word, idx) => {
+          const motion = computeWordMotion(
+            idx,
+            words.length,
+            word.startRatio,
+            word.endRatio,
+            word.isConnector,
+            lineProgress,
+            choreo,
+            tempo,
+            settings.motionIntensity,
+          );
+          const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+          const rawReveal = (lineProgress - word.startRatio * 0.72) / 0.2;
+
+          return (
+            <span
+              key={`${currentLine?.id}-${idx}`}
+              className={`ghost-word ${motion.isHero ? 'is-hero' : ''}`}
+              style={{
+                opacity: motion.opacity,
+                textShadow: fgShadow,
+                filter: motion.blur > 0.25 ? `blur(${motion.blur.toFixed(1)}px)` : 'none',
+                transform: `translate3d(${motion.xOffset.toFixed(1)}px, ${motion.yOffset.toFixed(1)}px, ${motion.zOffset.toFixed(1)}px) rotate(${motion.rotate.toFixed(1)}deg) scale(${motion.scale.toFixed(3)})`,
+              }}
+            >
+              {motifMatch && (
+                <WordMotifBadge
+                  motif={motifMatch.motif}
+                  revealProgress={rawReveal}
+                  beatEnergy={beatEnergy}
+                  progressMs={progressMs}
+                  tone="white"
+                  size={28}
+                />
+              )}
+              {word.text.toUpperCase()}
+            </span>
+          );
+        })}
       </div>
 
-      {/* Tiny faint creator/artist watermark at bottom center */}
+      {/* Faint editorial creator/artist watermark */}
       <div className="ghost-watermark">
         @{track.artist.toLowerCase().replace(/[^a-z0-9]+/g, '')}
       </div>

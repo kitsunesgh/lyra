@@ -36,6 +36,16 @@ export interface TrackInfo {
   externalUrl?: string;
 }
 
+export interface TempoProfile {
+  bpm: number;
+  vibe: 'slow' | 'groove' | 'hype';
+  energy: number;       // 0.15 .. 1
+  wordsPerSec: number;
+  motionSpeed: number;  // 0.68 .. 1.32
+  driftScale: number;   // 0.72 .. 1.3
+  attackWindow: number; // 0.12 .. 0.28
+}
+
 export type LyricStatus = 'idle' | 'loading' | 'synced' | 'plain' | 'instrumental' | 'not-found';
 
 export interface LyricBundle {
@@ -50,10 +60,12 @@ export interface VisualSettings {
   scanlines: boolean;
   grain: boolean;
   chromatic: boolean;
-  bloom: number; // 0.3 .. 1.8
+  bloom: number;           // 0.3 .. 1.7
+  motionIntensity: number; // 0.3 .. 1.6
+  wordIcons: boolean;      // semantic floating icons above words
   ambientGlow: boolean;
-  syncOffsetMs: number; // -3000 .. 3000
-  cleanMode: boolean; // hide all HUD for OBS/screen capture
+  syncOffsetMs: number;    // -3000 .. 3000
+  cleanMode: boolean;      // hide all HUD for OBS/screen capture
 }
 
 export interface ThemeMeta {
@@ -135,7 +147,8 @@ export interface ActiveLyricContext {
   lineProgress: number; // 0..1 within current line
   progressMs: number;
   isPlaying: boolean;
-  beatEnergy: number; // 0..1 rhythmic pulse
-  spectrum: number[]; // 24 frequency-like bars 0..1
+  beatEnergy: number;   // 0..1 rhythmic pulse
+  spectrum: number[];   // 24 frequency-like bars 0..1
+  tempo: TempoProfile;
   settings: VisualSettings;
 }

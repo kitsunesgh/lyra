@@ -23,11 +23,14 @@ Switch themes instantly using keys `1`–`6` or the auto-hiding floating dock:
 
 ## Features
 
-- **Live Spotify Integration (OAuth 2.0 PKCE)** — Polls `currently-playing` with automatic token refresh, rate-limit handling, network latency compensation, and Premium playback controls (`Play/Pause`, `Next`, `Previous`).
+- **Live Spotify Integration (OAuth 2.0 PKCE)** — Polls `currently-playing` with automatic token refresh, optional Spotify track BPM lookup, rate-limit handling, network latency compensation, and Premium playback controls (`Play/Pause`, `Next`, `Previous`).
+- **Real-Time Tempo & Cadence Adaptation** — Combines track BPM with live synced-lyric vocal cadence (`SLOW` / `GROOVE` / `HYPE`) so camera sweeps, spring attacks, disc rotation, and beat-reactive glow automatically match the energy of every verse and drop.
+- **Procedural Infinite Kinetic Choreography** — Every lyric line receives a unique combination of 10 editorial layout geometries (diagonal cascades, split-emphasis hero words, 3D orbital clusters, opposing horizontal stacks, spotlight depth-of-field, wide tracking bloom, etc.) and 8 smooth camera trajectories (dolly zoom, Lissajous orbital float, crane drift, pendulum arc) — never repeating back-to-back.
+- **Semantic Lyric Vector Icons (EN + TR)** — Automatically detects vivid keywords in lyrics (`king`/`kral` → crown, `glock`/`silah` → pistol, `bitch`/`devil` → rebel horns, `eyes`/`watch` → surreal eye, `fire`/`alev` → flame, `clock`/`time` → clock, `diamond`/`ice`, `heart`, `wings`, `ghost`, `lightning`, `headlock`, etc.) and floats custom glowing SVG emblems above matched words while morphing Amber HUD's centerpiece geometry.
 - **Real-Time Synced Lyrics (LRCLIB)** — Automatic exact-match + fuzzy fallback lookup with track title normalization, LRC timestamp parsing, per-word/per-letter cadence estimation, and plain-lyric timing fallback.
 - **60 FPS Smooth Clock + Sync Offset** — Local `requestAnimationFrame` clock synced to Spotify with drift correction plus live `-3000ms` to `+3000ms` manual offset adjustment (`[` / `]`).
 - **Live Song Preview & Demo Showcase** — Try all 6 themes immediately out of the box with curated showcase tracks or search any real song directly via **LRCLIB** without needing a Spotify Client ID first.
-- **Cinema Aspect Framing & OBS Clean Mode** — Switch between `Full`, `16:9`, and `4:3` frames (`A`), toggle CRT Scanlines, Film Grain, RGB Aberration, Bloom intensity, and Album Ambient Glow, or press `H` to hide all HUD chrome for clean screen/OBS capture.
+- **Cinema Aspect Framing & OBS Clean Mode** — Switch between `Full`, `16:9`, and `4:3` frames (`A`), tune Motion Intensity, Bloom, Word Icons, CRT Scanlines, Film Grain, RGB Aberration, and Album Ambient Glow, or press `H` to hide all HUD chrome for clean screen/OBS capture.
 
 ---
 

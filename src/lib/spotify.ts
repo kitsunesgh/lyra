@@ -332,3 +332,33 @@ export async function controlSpotifyPlayback(
   }
   return { ok: true };
 }
+
+const bpmCache = new Map<string, number | null>();
+
+/**
+ * Optionally fetches Spotify track BPM via Audio Features (gracefully returns null
+ * on restricted apps so local lyric-cadence tempo detection seamlessly takes over).
+ */
+export async function fetchSpotifyTrackBpm(trackId: string): Promise<number | null> {
+  if (bpmCache.has(trackId)) return bpmCache.get(trackId) ?? null;
+
+  const token = await getValidAccessToken();
+  if (!token) return null;
+
+  try {
+    const res = await fetch(`https://api.spotify.com/v1/audio-features/${encodeURIComponent(trackId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      bpmCache.set(trackId, null);
+      return null;
+    }
+    const data = (await res.json()) as { tempo?: number };
+    const bpm = typeof data.tempo === 'number' && data.tempo > 40 ? Math.round(data.tempo) : null;
+    bpmCache.set(trackId, bpm);
+    return bpm;
+  } catch {
+    bpmCache.set(trackId, null);
+    return null;
+  }
+}

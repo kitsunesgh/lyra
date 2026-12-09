@@ -20,6 +20,7 @@ import {
   LyricStatus,
   PlaybackSource,
   THEMES,
+  TempoProfile,
   ThemeId,
   TrackInfo,
   VisualSettings,
@@ -36,6 +37,7 @@ interface ControlDockProps {
   progressMs: number;
   isPlaying: boolean;
   lyricStatus: LyricStatus;
+  tempo: TempoProfile;
   settings: VisualSettings;
   activeDemoIndex: number;
   statusNote: string | null;
@@ -68,6 +70,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   progressMs,
   isPlaying,
   lyricStatus,
+  tempo,
   settings,
   activeDemoIndex,
   statusNote,
@@ -152,6 +155,9 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   : lyricStatus === 'instrumental'
                     ? 'INSTRUMENTAL'
                     : 'NO LYRICS'}
+          </span>
+          <span className="lyra-pill is-subtle" title="Detected live tempo & motion pacing">
+            {tempo.bpm} BPM · {tempo.vibe.toUpperCase()}
           </span>
           {statusNote && <span className="lyra-status-note">{statusNote}</span>}
         </div>
@@ -313,6 +319,22 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
           <div className="lyra-control-block">
             <div className="lyra-label-row">
+              <label>Motion Intensity</label>
+              <span className="lyra-mono">{Math.round(settings.motionIntensity * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min="0.3"
+              max="1.6"
+              step="0.05"
+              value={settings.motionIntensity}
+              onChange={(e) => onUpdateSettings({ motionIntensity: Number(e.target.value) })}
+              className="lyra-range"
+            />
+          </div>
+
+          <div className="lyra-control-block">
+            <div className="lyra-label-row">
               <label>Bloom Intensity</label>
               <span className="lyra-mono">{Math.round(settings.bloom * 100)}%</span>
             </div>
@@ -330,6 +352,12 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           <div className="lyra-control-block">
             <label>Post-Processing FX</label>
             <div className="lyra-toggle-grid">
+              <button
+                className={`lyra-toggle-chip ${settings.wordIcons ? 'is-active' : ''}`}
+                onClick={() => onUpdateSettings({ wordIcons: !settings.wordIcons })}
+              >
+                Word Icons
+              </button>
               <button
                 className={`lyra-toggle-chip ${settings.chromatic ? 'is-active' : ''}`}
                 onClick={() => onUpdateSettings({ chromatic: !settings.chromatic })}

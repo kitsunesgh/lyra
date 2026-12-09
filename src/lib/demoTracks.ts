@@ -35,6 +35,30 @@ const RAW_DEMOS: Array<{
   lrc: string;
 }> = [
   {
+    recommendedTheme: 'amber-hud',
+    track: {
+      id: 'demo-headlock',
+      name: 'CROWN & HEADLOCK',
+      artist: 'Aurelia 21',
+      album: 'Chronograph XII',
+      albumArt: makeVinylArt('#33200a', '#060402', '#ffb84d', 'CHRONO // XII'),
+      durationMs: 36_000,
+      bpm: 134,
+    },
+    lrc: `[00:00.20]HEAVY IS THE KING WITH THE CROWN
+[00:03.00]WATCH MY EYES IN THE DARK
+[00:05.80]GLOCK ON MY SIDE NO FEAR
+[00:08.50]BAD BITCH DANCING IN THE FIRE
+[00:11.40]CLOCK NEVER STOPS AT MIDNIGHT
+[00:14.20]DIAMOND ICE COLD ON THE CHAIN
+[00:17.10]CAUGHT IN A HEADLOCK OF GOLD
+[00:20.00]LIGHTNING STRIKES WHEN WE WIN
+[00:22.80]BROKEN HEART TURNS INTO FLAME
+[00:25.80]GHOST IN THE SHADOW STILL REIGNS
+[00:28.90]SPREAD YOUR WINGS ABOVE THE STORM
+[00:32.20]KING OF THE NIGHT FOREVER`,
+  },
+  {
     recommendedTheme: 'crt-spatial',
     track: {
       id: 'demo-sometimes',
@@ -42,43 +66,19 @@ const RAW_DEMOS: Array<{
       artist: 'wi1hs.tape',
       album: 'Static Nocturne',
       albumArt: makeVinylArt('#1d2430', '#050608', '#a5f3fc', 'STATIC // 01'),
-      durationMs: 42_000,
-      bpm: 88,
+      durationMs: 40_000,
+      bpm: 84,
     },
     lrc: `[00:00.20]all in the noise we fade away
-[00:03.60]signals flicker through the dark
-[00:07.10]can you hear the static bloom
-[00:10.50]shadows drift across the glass
-[00:14.00]hold the frequency in silence
-[00:17.80]every memory turns to light
-[00:21.40]spinning slower in the void
-[00:25.10]waiting for the midnight pulse
-[00:28.90]echoes folding into space
-[00:32.70]stay right here until it clears
-[00:36.60]all in the noise we breathe again`,
-  },
-  {
-    recommendedTheme: 'amber-hud',
-    track: {
-      id: 'demo-headlock',
-      name: 'HEADLOCK',
-      artist: 'Aurelia 21',
-      album: 'Chronograph',
-      albumArt: makeVinylArt('#33200a', '#060402', '#ffb84d', 'CHRONO // XII'),
-      durationMs: 40_000,
-      bpm: 124,
-    },
-    lrc: `[00:00.20]YOU KNOW YOU BETTER WATCH OUT
-[00:03.20]CAN'T MAKE IT OUT OF THE MAZE
-[00:06.40]CLOCKWORK TURNING IN THE DARK
-[00:09.60]EVERY SECOND DRAWS US IN
-[00:12.80]GOLD HORIZON BREAKING FAST
-[00:16.00]NO WAY BACK FROM WHAT WE SAW
-[00:19.40]CAUGHT INSIDE THE AFTERGLOW
-[00:22.80]HEAR THE PENDULUM COLLIDE
-[00:26.20]STILL WE CHASE THE BURNING LINE
-[00:29.80]YOU KNOW WE NEVER STAND STILL
-[00:33.50]FROZEN IN THE AMBER LIGHT`,
+[00:03.80]moonlight echoes through the rain
+[00:07.60]can you see the static bloom
+[00:11.40]ghost of my heart in the dark
+[00:15.20]hold the starlight till it burns
+[00:19.10]broken clock inside my room
+[00:23.00]wings unfold across the night
+[00:26.90]shadows drifting on the wave
+[00:30.80]tears dissolve into the light
+[00:34.80]all in the noise we breathe again`,
   },
   {
     recommendedTheme: 'white-studio',
@@ -88,19 +88,19 @@ const RAW_DEMOS: Array<{
       artist: 'sir.erok',
       album: 'Chrome Disc 04',
       albumArt: makeVinylArt('#e4e4e7', '#a1a1aa', '#18181b', 'DISC // 04'),
-      durationMs: 38_000,
-      bpm: 98,
+      durationMs: 34_000,
+      bpm: 112,
     },
     lrc: `[00:00.20]I'ma kick it into overdrive
-[00:03.40]chrome reflection on the disc
-[00:06.80]bassline cutting through the room
-[00:10.10]slow the tempo feel the weight
-[00:13.50]midnight silver on the floor
-[00:16.90]every frame is razor sharp
-[00:20.40]no distortion pure kinetic
-[00:23.80]watch the waveform climb again
-[00:27.40]spin the record till it glows
-[00:31.20]static clean monochrome sound`,
+[00:03.10]glock chrome flashing in the dark
+[00:06.10]bassline cutting like a blade
+[00:09.00]king of the speed on the road
+[00:12.00]uranium glow on the disc
+[00:15.10]every shot hits the target clean
+[00:18.20]diamond shine through the smoke
+[00:21.30]watch the thunder climb again
+[00:24.50]spin the money on the floor
+[00:27.90]savage rhythm never stops`,
   },
   {
     recommendedTheme: 'luminance-reveal',
@@ -114,15 +114,15 @@ const RAW_DEMOS: Array<{
       bpm: 72,
     },
     lrc: `[00:00.30]WISDOM
-[00:03.50]WAKE FROM YOUR SLEEP
-[00:07.20]THE DRYING OF YOUR TEARS
-[00:11.40]TODAY WE ESCAPE
-[00:15.20]PACK AND GET DRESSED
-[00:19.00]BEFORE THE MORNING BREAKS
-[00:23.10]BREATHE KEEP BREATHING
-[00:27.20]DON'T LOSE YOUR NERVE
-[00:31.00]WE HOPE THAT YOU CHOKE
-[00:35.20]NOW WE ARE ONE IN EVERLASTING PEACE`,
+[00:03.60]WAKE FROM YOUR SLEEP
+[00:07.40]THE DRYING OF YOUR TEARS
+[00:11.50]TODAY WE ESCAPE THE CAGE
+[00:15.50]ANGEL WINGS BEFORE THE DAWN
+[00:19.50]WATCH THE FIRE BURN SLOW
+[00:23.60]HOLD MY HEART IN SILENCE
+[00:27.80]STARS FALL INTO THE OCEAN
+[00:32.00]CROWN OF ASHES IN THE NIGHT
+[00:36.20]NOW WE ARE ONE IN EVERLASTING PEACE`,
   },
 ];
 
