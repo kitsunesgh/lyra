@@ -1,51 +1,69 @@
 # lyra
 
-Real-time **kinetic lyric visualizer** for Spotify — inspired by dark-mode editorial typography, CRT overlays, and After Effects lyric edits.
+**Spotify** için gerçek zamanlı **kinetik şarkı sözü görselleştirici** — karanlık editoryal tipografi, CRT, 35mm sinema ve After Effects lyric edit estetiğinden ilham alan, şarkının temposuna ve sözlerin anlamına göre nefes alan açık kaynaklı web uygulaması.
 
-`lyra` connects directly to your **Spotify Web API** playback via client-side **OAuth 2.0 PKCE** (no backend or client secret required), fetches millisecond-synced lyrics automatically from **LRCLIB**, and renders them at **60 FPS** with drift-compensated time interpolation across **6 handcrafted visual themes**.
-
----
-
-## Visual Themes
-
-Switch themes instantly using keys `1`–`9`, `0`, `Q`, `W`, `E`, `R`, or via the auto-hiding floating dock (or enable **Auto-Cycle Modes** in Visual Studio!):
-
-| Key | Theme | Aesthetic |
-| --- | --- | --- |
-| `1` | **Kinetic Mix** | Seamless **motion-only blend** with **19 high-energy AE motion languages** (including distant cathedral horizon, orbital wide-float, prism liquid refract, phantom triple-ripple, whip-slam overlay, double-ghost surge, hero monolith, bracket-lock grid, slit-horizon cut, etc.) & **22 silky transitions**. |
-| `2` | **CRT Spatial** | Collision-free 3D spatial grid, 90° rotated vertical connector words, depth-of-field echoes, RGB chromatic aberration, diamond wireframe & CRT pixel-grid scanlines. |
-| `3` | **Glow Overlay** | Pure `#000000` blend-ready canvas, bold uppercase geometric sans-serif, subtle counterclockwise tilt, luminous white outer halo & staggered motion-blur scale pop-in. |
-| `4` | **Ghost Serif** | Pitch-black dusty editorial stage, distressed high-contrast condensed display serif (`feTurbulence` edge texture) layered over a massive low-opacity scaled ghost echo. |
-| `5` | **White Studio** | Polarity-inverted `#FFFFFF` studio layout, left-aligned tilted charcoal-black lyrics paired with a monochrome halftone CD jewel case, spinning disc using live Spotify album art & animated vertical spectrum bars. |
-| `6` | **Luminance Reveal** | Somber cinematic darkroom with strictly centered editorial serif (`Bodoni Moda`) and smooth per-letter karaoke luminance sweep + expanding radial light halo. |
-| `7` | **Obsidian** | Sleek dark-platinum lunar astrolabe HUD with rotating degree rings, beat-alternating serif & impact typography, and giant morphing semantic centerpiece emblems. |
-| `8` | **Crimson Noir** | Velvet blood-red laser horizon slit, white-hot editorial serif & impact drops with intense crimson outer bloom & tactical noir corner telemetry. |
-| `9` | **Blueprint** | Swiss architectural dark cobalt grid, live coordinate HUD, animated corner crop brackets (`┌ ┐ └ ┘`), and monospace-indexed kinetic typography. |
-| `0` | **Velvet Tape** | 35mm Cinestill analog cinema letterbox bars, live `REC ● 24FPS` timecode, warm tungsten-ivory italic serif with halation glow. |
-| `Q` | **Cathedral** | Monumental **distant ultra-wide horizon perspective** with diagonal volumetric god-rays, far gothic silhouettes & wet-mirror floor reflection. |
-| `W` | **Monolith** | **Far deep-space wide-angle view** of a floating 3D translucent dark-glass monolith framed by orbital rings & astronomical telemetry. |
-| `E` | **Eclipse Glass** | Living frosted glass prism lens & fluted vertical glass ribs dispersing pearlescent violet, cyan & champagne spectral caustics. |
-| `R` | **Phantom Pulse** | Intimate darkroom where active lyrics radiate 3 concentric water-like vocal ghost ripples over a bioluminescent horizon line. |
+`lyra`, tarayıcı içinde çalışan **OAuth 2.0 PKCE** akışıyla (backend veya Client Secret gerektirmeden) doğrudan **Spotify Web API** çalma durumuna bağlanır, **LRCLIB** üzerinden milisaniye hassasiyetinde senkronize şarkı sözlerini çeker ve **60 FPS** akıcılıkla **16 özgün görsel mod** üzerinde canlandırır.
 
 ---
 
-## Features
+## Ekran Görüntüleri
 
-- **Live Spotify Integration (OAuth 2.0 PKCE)** — Polls `currently-playing` with automatic token refresh, optional Spotify track BPM lookup, rate-limit handling, network latency compensation, and Premium playback controls (`Play/Pause`, `Next`, `Previous`).
-- **Real-Time Tempo & Rock Drop Crescendo Engine** — Compares immediate vocal cadence against prior sections (`CALM` → `BUILDING` → `DROP`) so ballads that explode into high-tempo rock choruses automatically trigger radial shockwave ripples, accelerated camera sweeps, and kinetic warp energy.
-- **Parenthetical `(Backing Vocal)` Choreography** — Inline parenthetical lyrics float softly as delicate italic whispers alongside the lead line, while pure parenthetical lines render with stereo left/right panned echo layers.
-- **Universal Cinematic Transitions & 26 Camera Trajectories** — Every single one of the 14 themes features **22 silky cinematic transitions** (`vertigo-dolly-zoom`, `cathedral-pullback`, `prism-split-refract`, `horizon-curtain-up/down`, `orbital-yaw-left/right`, `whisper-mist-evaporate`, `whip-left/right`, `zoom-through/pull`, `anamorphic-stretch`, `bokeh-bloom-dissolve`, etc.), **16 procedural kinetic layouts**, **26 continuous 3D camera trajectories** (including distant/wide/low-angle/vertigo shots), and a live **Camera Lens selector** (`Close` / `50mm` / `Wide` / `Distant`).
-- **150 Semantic Lyric Vector Icons + 48 Eye-Friendly Animated Backdrops (EN + TR)** — Context-aware English & Turkish (`ç, ğ, ı, İ, ö, ş, ü` + suffix stems + homonym disambiguation) icon matching paired with **48 subtle screen-blended background motion loops** (`god-rays`, `caustic-prism`, `rippling-water`, `floating-lanterns`, `cathedral-arches`, `orbital-rings-3d`, `biolum-spores`, `magnetic-field`, `silk-ribbons`, `eclipse-corona`, embers, rain, teardrop ripples, aurora, warp speed, ECG heartbeat, radar sweep, DNA helix, and more).
-- **Real-Time Synced Lyrics (LRCLIB)** — Automatic exact-match + fuzzy fallback lookup with track title normalization, LRC timestamp parsing, per-word/per-letter cadence estimation, and plain-lyric timing fallback.
-- **60 FPS Smooth Clock + Sync Offset** — Local `requestAnimationFrame` clock synced to Spotify with drift correction plus live `-3000ms` to `+3000ms` manual offset adjustment (`[` / `]`).
-- **Live Song Preview & Demo Showcase** — Try all 6 themes immediately out of the box with curated showcase tracks or search any real song directly via **LRCLIB** without needing a Spotify Client ID first.
-- **Cinema Aspect Framing & OBS Clean Mode** — Switch between `Full`, `16:9`, and `4:3` frames (`A`), tune Motion Intensity, Bloom, Word Icons, CRT Scanlines, Film Grain, RGB Aberration, and Album Ambient Glow, or press `H` to hide all HUD chrome for clean screen/OBS capture.
+| **Mix Flow (`1`) & Yüzen Kontrol Barı** | **Golden Cadence (`Y`) & Marka Logoları** |
+| :---: | :---: |
+| ![Mix Flow](docs/screenshots/mix-flow.png) | ![Golden Cadence & Mercedes Logosu](docs/screenshots/golden-brands.png) |
+
+| **Cathedral (`Q`) — 14mm Uzak Ufuk** | **Crimson Noir (`8`) — Lazer Ufku** |
+| :---: | :---: |
+| ![Cathedral Uzak Bakış Açısı](docs/screenshots/cathedral.png) | ![Crimson Noir](docs/screenshots/crimson-noir.png) |
+
+| **White Studio (`5`) — Dönen CD & Spektrum** | **Solitude (`T`) — Slow Balad Modu** |
+| :---: | :---: |
+| ![White Studio](docs/screenshots/white-studio.png) | ![Solitude Slow Mod](docs/screenshots/solitude.png) |
 
 ---
 
-## Quick Start
+## 16 Görsel Mod
 
-### 1. Clone & Install
+Klavyeden **`1`–`9`, `0`, `Q`, `W`, `E`, `R`, `T`, `Y`** tuşlarıyla veya alt bardaki kaydırılabilir tema şeridinden anında geçiş yapabilir; dilerseniz **Visual Studio** içinden **Auto-Cycle Modes** seçeneğini açarak modların otomatik değişmesini sağlayabilirsiniz:
+
+| Tuş | Mod | Estetik & Karakter |
+| :---: | :--- | :--- |
+| `1` | **Mix Flow** *(Kinetic Mix)* | Tek bir tutarlı koyu sinema tuvalinde **19 farklı hareket dilini** şarkının temposuna (`SLOW` / `GROOVE` / `HYPE` / `DROP`) göre akıllı seçip sürekli sönümlenen Steadicam kamera ve çift katmanlı çapraz geçişlerle harmanlar. |
+| `2` | **CRT 3D** *(CRT Spatial)* | Çakışmasız 3D uzamsal ızgara, 90° dikey bağlaç kelimeler, alan derinliği yankısı, RGB kromatik sapma, tel kafes geometri ve CRT tarama çizgileri. |
+| `3` | **Overlay** *(Glow Overlay)* | Saf `#000000` arka plan üzerinde eğik geometrik büyük harf tipografi, yumuşak beyaz hale ve hareket bulanıklıklı girişler. |
+| `4` | **Ghost** *(Ghost Serif)* | Aşındırılmış (`feTurbulence`) editoryal serif ve arkada zıt paralaksla süzülen dev hayalet yankı katmanı. |
+| `5` | **CD Studio** *(White Studio)* | Ters kutuplu saf beyaz stüdyo tuvali, solda eğik koyu tipografi, sağda Spotify albüm kapağını monokrom/halftone işleyen dönen CD kutusu ve canlı dikey spektrum. |
+| `6` | **Reveal** *(Luminance)* | Ortalanmış `Bodoni Moda` serif üzerinde harf-harf parlayan karaoke ışık geçişi ve genişleyen radyal hale. |
+| `7` | **Obsidian** | Koyu platin ay tutulması HUD'ı, dönen usturlap derece halkaları, satırlar arası serif ↔ impact değişimi ve dev merkez sembolü. |
+| `8` | **Crimson** *(Crimson Noir)* | Kan kırmızısı yatay lazer ufku, sıcak beyaz çekirdekli kırmızı parıltı ve `[ 08 // NOIR ]` köşe telemetrisi. |
+| `9` | **Blueprint** | İsviçre teknik çizim estetiği — koyu kobalt ızgara, canlı `X / Y` koordinatları, animasyonlu kroki köşeleri (`┌ ┐ └ ┘`) ve indeks numaraları. |
+| `0` | **35mm Tape** *(Velvet Tape)* | 35mm analog sinema letterbox barları, canlı `REC ● 24FPS` zaman kodu ve Kodak 800T kırmızı-kehribar halation parlamalı italik tipografi. |
+| `Q` | **Cathedral** | **14mm uzak bakış açılı** anıtsal katedral ufku, yukarıdan süzülen volümetrik ışık huzmeleri, gotik kemer silueti ve altta ıslak ayna yansıması. |
+| `W` | **Monolith** | **Uzak derin uzay geniş açılı** bakış — boşlukta süzülen 3D yarı saydam cam monolit, yörünge halkaları ve astronomik telemetri. |
+| `E` | **Prism** *(Eclipse Glass)* | Dikey oluklu kırılmalı cam dokusu, süzülen buzlu prizma merceği ve inci-mor / buz-cyan / şampanya ışık dağılımı. |
+| `R` | **Phantom** *(Phantom Pulse)* | Her ritimde su dalgası gibi dışa açılan 3 iç içe fısıltı yankı katmanı ve biyolüminesans turkuaz ufuk çizgisi. |
+| `T` | **Solitude** | **Slow / hüzünlü şarkılara özel** ay ışığı atmosferi, yukarıda solan önceki satır anısı ve sarsıntısız ipeksi vokal akışı. |
+| `Y` | **Cadence** *(Golden Cadence)* | **Orta tempo R&B / indie / groove parçalara özel** şampanya-bronz palet, lüks marka/motif plaketi ve canlı yatay vokal ilerleme iğnesi. |
+
+---
+
+## Öne Çıkan Özellikler
+
+- **Şarkıyla Koordineli Tempo, Slow/Mid & Rock Drop Motoru** — Şarkının BPM verisi ile canlı LRC kelime yoğunluğunu kıyaslayarak `CALM`, `BUILDING`, `STEADY` ve `DROP SURGE` fazlarını algılar. Yavaş başlayıp yükselen rock/nakarat patlamalarında sinematik şok dalgası, hızlanan kamera akışı ve warp ivmesi devreye girerken; yavaş baladlarda yumuşak, dingin ve sarsıntısız akış korunur.
+- **28 Müzik-Koordineli Sinematik Geçiş & 26 Kamera Yörüngesi** — Geçişler rastgele değil; şarkının temposuna ve sözlerin anlamına göre seçilir (uçmak/yükselmek → yukarı geçiş, yağmur/derinlik → aşağı perde, hız/otomobil → yatay whip, katedral/uzay → uzaklaşan derinlik geçişi). **16 prosedürel yerleşim** ve **26 sürekli 3D kamera yörüngesi** desteklenir.
+- **~200 Vektör İkon & Marka/Model Logosu (TR + EN Bağlam Duyarlı)** —
+  - **150+ genel semantik ikon** (`ç, ğ, ı, İ, ö, ş, ü` karakterleri, Türkçe ek kökleri ve sesteş/bağlam ayrımı dahil: ör. `"ay!"` ünlemi veya `"iki ay"` takvim ayı Ay ikonunu tetiklemez; `"gül geç"` fiili Gül ikonunu tetiklemez).
+  - **48 marka & model logosu** — Otomotiv (`Mercedes-Benz`, `BMW`, `Audi`, `Porsche`, `Ferrari`, `Lamborghini`, `Tesla`, `Rolls-Royce`, `Bentley`, `Bugatti`, `McLaren`, `Maserati`, `Mustang`, `Chevrolet`, `Dodge SRT`, `Volkswagen`, `Toyota/Supra`, `Honda/Moto`), Lüks Moda & Saat (`Nike`, `Adidas`, `Gucci`, `Louis Vuitton`, `Chanel`, `Dior`, `Prada`, `Balenciaga`, `Versace`, `YSL`, `Fendi`, `Supreme`, `Chrome Hearts`, `Jordan`, `Rolex`, `Audemars Piguet`, `Patek Philippe`, `Cartier`, `Omega`) ve Kültür/Teknoloji (`Apple`, `Spotify`, `YouTube`, `PlayStation`, `Red Bull`, `Hennessy`, `Starbucks`, `Crypto`, `NASA`, `F1`, `Ayyıldız`).
+- **48 Göz Yormayan Animasyonlu Arka Plan Döngüsü** — Yazının okunabilirliğini bozmayan, `screen` karışım modlu 48 hafif arka plan hareket döngüsü (kıvılcım, yağmur, gözyaşı halkaları, kar, şimşek, aurora, ışık huzmeleri, kırılmalı prizma, ay tutulması, okyanus dalgası, duman, hiper-hız, EKG kalp atışı, radar, DNA sarmalı, 3D ufuk ızgarası, 35mm sinema şeridi vb.).
+- **Parantez İçi `(Backing Vocal / Fısıltı)` Özel Katmanı** — Satır içindeki parantezli sözler ana vokalin yanında zarif italik fısıltı olarak görünür; tamamı parantezli satırlar sola/sağa açılan stereo yankı sahnesine dönüşür.
+- **Spotify OAuth 2.0 PKCE + LRCLIB Canlı Arama** — Spotify hesabınızı bağlamadan da yerleşik vitrin parçalarıyla veya **Search Song** üzerinden herhangi bir gerçek şarkının senkron sözlerini aratıp tüm 16 modu hemen deneyebilirsiniz.
+- **Visual Studio (`FX & Sync`)** — Kamera Lensi (`Close` / `50mm` / `Wide` / `Distant`), Geçiş Hızı (`Dreamy` / `Balanced` / `Snappy`), Yazı Boyutu, Hareket Yoğunluğu, Bloom, Arka Plan Opaklığı, Kadraj (`Full` / `16:9` / `4:3`), Senkron Kaydırma (`±3000ms`), OBS Temiz Mod (`H`) ve Otomatik Mod Döngüsü.
+
+---
+
+## Kurulum & Çalıştırma
+
+### 1. Projeyi İndir ve Başlat
 
 ```bash
 git clone https://github.com/kitsunesgh/lyra.git
@@ -54,49 +72,45 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173` in your browser. Demo showcase playback starts immediately.
+Tarayıcınızda `http://127.0.0.1:5173` adresini açın. Demo vitrin parçalarıyla görselleştirici anında başlar.
 
-### 2. Connect Spotify (Free & Local)
+### 2. Spotify Hesabını Bağla (Ücretsiz & Yerel)
 
-1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and click **Create app**.
-2. Check **Web API** and add this exact **Redirect URI**:
+1. [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) üzerinden yeni bir uygulama oluşturun (**Web API** seçeneğini işaretleyin).
+2. Uygulama ayarlarındaki **Redirect URI** alanına birebir şu adresi ekleyin:
    ```text
    http://127.0.0.1:5173/callback
    ```
-3. Copy your **Client ID**.
-4. Either click **Connect Spotify** inside `lyra` and paste your Client ID, or add it to a `.env` file:
-   ```bash
-   cp .env.example .env
-   # Set VITE_SPOTIFY_CLIENT_ID=your_client_id
-   ```
-5. Play any song on Spotify and watch `lyra` sync in real time.
+3. Oluşan **Client ID** değerini kopyalayın.
+4. `lyra` içindeki **Connect Spotify** butonuna tıklayıp Client ID'nizi yapıştırın (veya `.env.example` dosyasını `.env` olarak kopyalayıp `VITE_SPOTIFY_CLIENT_ID` satırına yazın).
+5. Spotify'da herhangi bir şarkı açın — `lyra` şarkıyı ve senkron sözlerini gerçek zamanlı yakalayacaktır.
 
-> **Note:** Spotify requires `127.0.0.1` instead of `localhost` for local loopback Redirect URIs. `vite.config.ts` is preconfigured to bind to `127.0.0.1:5173`.
+> **Not:** Spotify yerel geliştirme için `localhost` yerine `127.0.0.1` loopback adresini zorunlu tutar. `vite.config.ts` varsayılan olarak `127.0.0.1:5173` üzerinde çalışacak şekilde ayarlanmıştır.
 
 ---
 
-## Keyboard Shortcuts
+## Klavye Kısayolları
 
-| Key | Action |
-| --- | --- |
-| `1`–`9`, `0`, `Q`–`R` | Switch between all 14 kinetic lyric themes |
-| `Space` | Play / Pause |
-| `H` | Toggle Clean / OBS Overlay Mode (hide all controls) |
-| `A` | Cycle aspect ratio (`Full` → `16:9` → `4:3`) |
-| `[` / `]` | Shift lyric sync offset `-100ms` / `+100ms` |
-| `F` | Toggle Fullscreen |
+| Tuş | İşlev |
+| :---: | :--- |
+| `1`–`9`, `0`, `Q`–`Y` | 16 kinetik görsel mod arasında anında geçiş |
+| `Space` | Oynat / Duraklat |
+| `H` | Temiz / OBS Modu (tüm arayüz kontrollerini gizle / göster) |
+| `A` | Kadraj değiştir (`Full` → `16:9` → `4:3`) |
+| `[` / `]` | Şarkı sözü senkronunu `-100ms` / `+100ms` kaydır |
+| `F` | Tam ekran aç / kapat |
 
 ---
 
-## Tech Stack
+## Teknoloji Yığını
 
 - **React 19 + TypeScript + Vite 6**
-- **Spotify Web API** (Authorization Code Flow with PKCE)
-- **LRCLIB API** (Open synced LRC lyric database)
-- **CSS3 3D Transforms, SVG Filters & HTML5 Canvas** (Zero heavy runtime dependencies)
+- **Spotify Web API** (Authorization Code Flow + PKCE)
+- **LRCLIB API** (Açık senkron LRC şarkı sözü veritabanı)
+- **CSS3 3D Transforms, SVG Filtreleri & HTML5 Canvas**
 
 ---
 
-## License
+## Lisans
 
-MIT — see [LICENSE](./LICENSE).
+MIT — detaylar için [LICENSE](./LICENSE) dosyasına bakın.
