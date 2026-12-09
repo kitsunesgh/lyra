@@ -37,6 +37,31 @@ const RAW_DEMOS: Array<{
   {
     recommendedTheme: 'kinetic-mix',
     track: {
+      id: 'demo-rock-crescendo',
+      name: 'QUIET BEFORE THE STORM',
+      artist: 'Nocturne Riot',
+      album: 'Crescendo Act I',
+      albumArt: makeVinylArt('#262834', '#050507', '#f1f5f9', 'RIOT // 01'),
+      durationMs: 42_000,
+    },
+    lrc: `[00:00.20]cold rain falls on empty glass
+[00:04.40](keep breathing in the dark)
+[00:08.60]broken clock inside my chest
+[00:12.80]waiting for the spark to burn (burn slow)
+[00:16.80]hear the thunder waking up now
+[00:19.40]LIGHTNING CRACKS THE SKY OPEN!
+[00:21.50]FIRE IN MY VEINS NO FEAR NOW!
+[00:23.60]HEAVY IS THE KING WITH THE CROWN!
+[00:25.70](watch the throne) GLOCK & THUNDER!
+[00:27.80]DRAGON WINGS ABOVE THE STORM!
+[00:29.90]SHATTER EVERY CHAIN AND RISE!
+[00:32.10]HEARTBEAT RACING INTO OVERDRIVE!
+[00:34.60](we never fall back down)
+[00:37.60]SILENCE RETURNS UNDER THE STARS`,
+  },
+  {
+    recommendedTheme: 'kinetic-mix',
+    track: {
       id: 'demo-headlock',
       name: 'CROWN & ECLIPSE',
       artist: 'Aurelia 21',

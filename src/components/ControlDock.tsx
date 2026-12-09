@@ -156,8 +156,11 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                     ? 'INSTRUMENTAL'
                     : 'NO LYRICS'}
           </span>
-          <span className="lyra-pill is-subtle" title="Detected live tempo & motion pacing">
-            {tempo.bpm} BPM · {tempo.vibe.toUpperCase()}
+          <span
+            className={`lyra-pill ${tempo.phase === 'drop' ? 'is-drop' : 'is-subtle'}`}
+            title="Detected live tempo, rock crescendo phase & motion pacing"
+          >
+            {tempo.bpm} BPM · {tempo.phase === 'drop' ? 'DROP SURGE' : tempo.phase === 'building' ? 'BUILDING' : tempo.vibe.toUpperCase()}
           </span>
           {statusNote && <span className="lyra-status-note">{statusNote}</span>}
         </div>
@@ -357,6 +360,12 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                 onClick={() => onUpdateSettings({ wordIcons: !settings.wordIcons })}
               >
                 Word Icons
+              </button>
+              <button
+                className={`lyra-toggle-chip ${settings.ambientMotion ? 'is-active' : ''}`}
+                onClick={() => onUpdateSettings({ ambientMotion: !settings.ambientMotion })}
+              >
+                Ambient FX
               </button>
               <button
                 className={`lyra-toggle-chip ${settings.chromatic ? 'is-active' : ''}`}

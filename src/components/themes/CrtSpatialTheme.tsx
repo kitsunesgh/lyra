@@ -147,7 +147,7 @@ export const CrtSpatialTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
                   return (
                     <span
                       key={`${currentLine?.id}-${idx}`}
-                      className={`crt-word-inline ${isVertical ? 'is-vertical-connector' : ''} ${isHero ? 'is-hero' : ''}`}
+                      className={`crt-word-inline ${isVertical ? 'is-vertical-connector' : ''} ${isHero ? 'is-hero' : ''} ${word.isBacking ? 'is-backing-vocal' : ''}`}
                       style={{
                         opacity: 0.12 + reveal * 0.88,
                         filter: depthBlur > 0.25 ? `blur(${depthBlur.toFixed(2)}px)` : 'none',

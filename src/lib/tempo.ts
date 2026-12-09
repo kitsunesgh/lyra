@@ -1,80 +1,117 @@
-import { LyricLine, TempoProfile } from '../types';
+import { LyricLine, TempoPhase, TempoProfile } from '../types';
+
+function measureWindowCadence(
+  lines: LyricLine[],
+  startIdx: number,
+  endIdx: number,
+): { wps: number; avgLineSec: number } {
+  const s = Math.max(0, startIdx);
+  const e = Math.min(lines.length - 1, endIdx);
+  if (s > e || lines.length === 0) {
+    return { wps: 2.2, avgLineSec: 3.2 };
+  }
+
+  let totalWords = 0;
+  let totalSec = 0;
+  let count = 0;
+
+  for (let i = s; i <= e; i++) {
+    const line = lines[i];
+    const next = lines[i + 1];
+    const spanMs = next
+      ? Math.max(650, Math.min(7200, next.timeMs - line.timeMs))
+      : Math.max(900, line.endTimeMs - line.timeMs);
+    // Give slightly more weight to intense uppercase/exclamatory rock/chorus deliveries
+    const intensityWeight = /!/.test(line.text) ? 1.15 : 1;
+    totalWords += Math.max(1, line.words.length) * intensityWeight;
+    totalSec += spanMs / 1000;
+    count++;
+  }
+
+  return {
+    wps: totalSec > 0 ? totalWords / totalSec : 2.2,
+    avgLineSec: count > 0 ? totalSec / count : 3.2,
+  };
+}
 
 /**
- * Estimates real-time musical tempo (BPM), energy, and pace feel ("slow" | "groove" | "hype")
- * by combining Spotify track BPM (when available) with live synced-lyric cadence density
- * around the current playback line.
+ * Estimates real-time musical tempo (BPM), energy, vibe ("slow" | "groove" | "hype"),
+ * AND detects dynamic slow-to-fast rock/chorus crescendos ("calm" -> "building" -> "drop")
+ * by comparing the immediate local vocal cadence against the preceding section's baseline!
  */
 export function computeTempoProfile(
   lines: LyricLine[],
   activeIndex: number,
   baseBpm?: number,
 ): TempoProfile {
-  // Measure local cadence over a 5-line sliding window so verses vs fast drops adapt dynamically
-  let wordsPerSec = 2.4;
-  let avgLineSec = 3.2;
+  const center = activeIndex >= 0 ? activeIndex : 0;
 
-  if (lines.length > 0) {
-    const center = activeIndex >= 0 ? activeIndex : 0;
-    const start = Math.max(0, center - 2);
-    const end = Math.min(lines.length - 1, center + 2);
+  // Immediate local section (current + neighbors) vs earlier baseline (4-7 lines prior)
+  const local = measureWindowCadence(lines, center - 1, center + 1);
+  const prev =
+    center >= 3
+      ? measureWindowCadence(lines, Math.max(0, center - 6), center - 2)
+      : local;
 
-    let totalWords = 0;
-    let totalSec = 0;
-    let count = 0;
+  const wordsPerSec = local.wps;
+  const avgLineSec = local.avgLineSec;
 
-    for (let i = start; i <= end; i++) {
-      const line = lines[i];
-      const next = lines[i + 1];
-      const spanMs = next
-        ? Math.max(700, Math.min(7000, next.timeMs - line.timeMs))
-        : Math.max(1000, line.endTimeMs - line.timeMs);
-      totalWords += Math.max(1, line.words.length);
-      totalSec += spanMs / 1000;
-      count++;
-    }
+  // Detect acceleration from a slow/melancholic intro into an explosive rock/chorus drop
+  const accelRatio = prev.wps > 0.2 ? local.wps / prev.wps : 1;
+  const accelDelta = local.wps - prev.wps;
 
-    if (totalSec > 0 && count > 0) {
-      wordsPerSec = totalWords / totalSec;
-      avgLineSec = totalSec / count;
-    }
+  let surge = 0;
+  let phase: TempoPhase = 'steady';
+
+  if (center >= 2 && (accelRatio >= 1.48 || accelDelta >= 1.05) && local.wps >= 2.55) {
+    surge = Math.min(1, Math.max(0.45, (accelRatio - 1.2) * 0.95));
+    phase = 'drop';
+  } else if (center >= 2 && (accelRatio >= 1.2 || accelDelta >= 0.48) && local.wps >= 2.0) {
+    surge = Math.min(0.6, (accelRatio - 1.08) * 0.9);
+    phase = 'building';
+  } else if (local.wps <= 1.75 && avgLineSec >= 3.2) {
+    surge = 0;
+    phase = 'calm';
   }
 
-  // Convert local lyric cadence to an estimated BPM in [64 .. 168]
-  const cadenceBpm = Math.max(64, Math.min(168, Math.round(58 + wordsPerSec * 25.5)));
+  // Convert local lyric cadence to live BPM in [62 .. 176]
+  const cadenceBpm = Math.max(62, Math.min(176, Math.round(54 + wordsPerSec * 27.5)));
 
-  // Blend Spotify/track BPM with local section cadence so slow verses & intense hooks breathe differently
+  // When a rock drop/surge hits, let live section cadence dominate over average song BPM
+  const baseWeight = phase === 'drop' ? 0.25 : phase === 'calm' ? 0.38 : 0.52;
   const effectiveBpm = baseBpm
-    ? Math.round(baseBpm * 0.68 + cadenceBpm * 0.32)
+    ? Math.round(baseBpm * baseWeight + cadenceBpm * (1 - baseWeight))
     : cadenceBpm;
 
-  const energy = Math.max(0.15, Math.min(1, (effectiveBpm - 62) / 96));
+  const energy = Math.max(0.14, Math.min(1, (effectiveBpm - 60) / 98 + surge * 0.28));
 
   const vibe: TempoProfile['vibe'] =
-    effectiveBpm >= 122 || wordsPerSec >= 3.3
+    phase === 'drop' || effectiveBpm >= 122 || wordsPerSec >= 3.1
       ? 'hype'
-      : effectiveBpm <= 88 && wordsPerSec <= 2.1
+      : phase === 'calm' || (effectiveBpm <= 88 && wordsPerSec <= 1.95)
         ? 'slow'
         : 'groove';
 
-  // Motion speed multiplier: slow = dreamy silky float, hype = punchy athletic sweep
+  // Motion speed smoothly ramps up dramatically on drops and floats gently during calm intros
   const motionSpeed =
-    vibe === 'hype'
-      ? 1.32
-      : vibe === 'slow'
-        ? 0.68
-        : 1.0;
+    phase === 'drop'
+      ? 1.42
+      : vibe === 'hype'
+        ? 1.28
+        : vibe === 'slow'
+          ? 0.66
+          : 1.0;
 
-  // Camera drift amplitude (slightly wider on energetic tracks, silky and smooth everywhere)
-  const driftScale = 0.72 + energy * 0.58;
+  const driftScale = 0.72 + energy * 0.56 + surge * 0.22;
 
-  // Transition smoothness duration factor (shorter on fast tracks, longer on ballads)
   const attackWindow =
-    vibe === 'hype'
-      ? Math.min(0.14, 0.36 / Math.max(1.2, avgLineSec))
-      : vibe === 'slow'
-        ? 0.28
-        : 0.2;
+    phase === 'drop'
+      ? 0.11
+      : vibe === 'hype'
+        ? Math.min(0.14, 0.36 / Math.max(1.2, avgLineSec))
+        : vibe === 'slow'
+          ? 0.28
+          : 0.19;
 
   return {
     bpm: effectiveBpm,
@@ -84,5 +121,7 @@ export function computeTempoProfile(
     motionSpeed,
     driftScale,
     attackWindow,
+    surge,
+    phase,
   };
 }

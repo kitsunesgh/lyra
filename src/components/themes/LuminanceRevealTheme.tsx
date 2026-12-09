@@ -76,7 +76,7 @@ export const LuminanceRevealTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ct
           const wordSweepProgress = (sweepPos - startChar + 0.5) / Math.max(1, chars.length);
 
           return (
-            <span key={`${currentLine?.id}-${idx}`} className="luminance-word-wrap">
+            <span key={`${currentLine?.id}-${idx}`} className={`luminance-word-wrap ${segment.isBacking ? 'is-backing-vocal' : ''}`}>
               {motifMatch && (
                 <WordMotifBadge
                   motif={motifMatch.motif}

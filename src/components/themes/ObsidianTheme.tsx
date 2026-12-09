@@ -182,7 +182,7 @@ export const ObsidianTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) =>
           return (
             <span
               key={`${currentLine?.id}-${idx}`}
-              className={`obsidian-word ${motion.isHero ? 'is-hero' : ''}`}
+              className={`obsidian-word ${motion.isHero ? 'is-hero' : ''} ${word.isBacking ? 'is-backing-vocal' : ''}`}
               style={{
                 opacity: motion.opacity,
                 textShadow: lunarShadow,

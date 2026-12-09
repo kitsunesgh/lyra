@@ -77,7 +77,33 @@ export type SemanticMotifId =
   | 'tornado'
   | 'volcano'
   | 'ring'
-  | 'anchor';
+  | 'anchor'
+  | 'drum'
+  | 'lantern'
+  | 'candle'
+  | 'train'
+  | 'blackhole'
+  | 'crystal-ball'
+  | 'bow'
+  | 'axe'
+  | 'syringe'
+  | 'cigarette'
+  | 'radio'
+  | 'tv'
+  | 'paw'
+  | 'raven'
+  | 'owl'
+  | 'shark'
+  | 'scorpion'
+  | 'hand'
+  | 'brain'
+  | 'heart-fire'
+  | 'thorn-crown'
+  | 'scroll'
+  | 'bridge'
+  | 'lighthouse'
+  | 'rocket-boost'
+  | 'flag';
 
 export interface WordMotifMatch {
   wordIndex: number;
@@ -617,6 +643,162 @@ const MOTIF_RULES: MotifRule[] = [
     label: 'FRAME',
     exact: ['camera', 'flash', 'frame', 'scene', 'movie', 'film', 'cinema', 'picture', 'photo', 'kamera', 'flaş', 'sinema', 'fotoğraf'],
     stems: ['kamera', 'sinema', 'fotoğraf', 'filml'],
+  },
+  {
+    motif: 'drum',
+    label: 'PERCUSS',
+    exact: ['drum', 'drums', 'drummer', 'snare', 'kickdrum', 'davul', 'bateri', 'trampet'],
+    stems: ['davul', 'bateri'],
+  },
+  {
+    motif: 'lantern',
+    label: 'LANTERN',
+    exact: ['lantern', 'lamp', 'torch', 'fener', 'meşale', 'lamba'],
+    stems: ['fener', 'meşale', 'lamba'],
+  },
+  {
+    motif: 'candle',
+    label: 'VIGIL',
+    exact: ['candle', 'candles', 'wax', 'wick', 'mum', 'mumlar'],
+    stems: ['muml', 'mumu'],
+  },
+  {
+    motif: 'train',
+    label: 'TRANSIT',
+    exact: ['train', 'trains', 'subway', 'metro', 'rail', 'tracks', 'station', 'tren', 'istasyon', 'ray', 'vagon'],
+    stems: ['trenl', 'istasyon', 'vagon'],
+  },
+  {
+    motif: 'blackhole',
+    label: 'ABYSS',
+    exact: ['blackhole', 'abyss', 'singularity', 'gravity', 'karadelik', 'uçurum', 'yerçekimi'],
+    stems: ['karadelik', 'uçurum'],
+  },
+  {
+    motif: 'crystal-ball',
+    label: 'ORACLE',
+    exact: ['oracle', 'fortune', 'destiny', 'fate', 'magic', 'witch', 'spell', 'kader', 'büyü', 'sihir', 'kehanet', 'fal'],
+    stems: ['kader', 'büyül', 'sihir', 'kehanet'],
+  },
+  {
+    motif: 'bow',
+    label: 'ARROW',
+    exact: ['arrow', 'arrows', 'archer', 'cupid', 'ok', 'yay', 'okçu'],
+    stems: ['oklar', 'okçu'],
+  },
+  {
+    motif: 'axe',
+    label: 'CLEAVE',
+    exact: ['axe', 'ax', 'hatchet', 'balta'],
+    stems: ['balta'],
+  },
+  {
+    motif: 'syringe',
+    label: 'DOSE',
+    exact: ['syringe', 'needle', 'veins', 'dose', 'overdose', 'addict', 'addiction', 'iğne', 'doz', 'bağımlı'],
+    stems: ['iğne', 'bağımlı'],
+  },
+  {
+    motif: 'cigarette',
+    label: 'NICOTINE',
+    exact: ['nicotine', 'lighter', 'ashtray', 'marlboro', 'nikotin', 'çakmak', 'küllük', 'izmarit'],
+    stems: ['nikotin', 'çakmağ', 'çakmak', 'izmarit'],
+  },
+  {
+    motif: 'radio',
+    label: 'BROADCAST',
+    exact: ['broadcast', 'antenna', 'channel', 'fm', 'yayın', 'anten', 'kanal'],
+    stems: ['yayın', 'anten'],
+  },
+  {
+    motif: 'tv',
+    label: 'STATIC',
+    exact: ['tv', 'television', 'monitor', 'retro', 'vhs', 'televizyon'],
+    stems: ['televizyon'],
+  },
+  {
+    motif: 'paw',
+    label: 'WILD',
+    exact: ['dog', 'dogs', 'hound', 'dawg', 'paw', 'köpek', 'pati', 'pençe'],
+    stems: ['köpeğ', 'köpek', 'pençe'],
+  },
+  {
+    motif: 'raven',
+    label: 'OMEN',
+    exact: ['raven', 'crow', 'crows', 'karga', 'kuzgun'],
+    stems: ['karga', 'kuzgun'],
+  },
+  {
+    motif: 'owl',
+    label: 'NOCTURNAL',
+    exact: ['owl', 'owls', 'baykuş'],
+    stems: ['baykuş'],
+  },
+  {
+    motif: 'shark',
+    label: 'APEX SEA',
+    exact: ['shark', 'sharks', 'jaws', 'köpekbalığı'],
+    stems: ['köpekbalığ'],
+  },
+  {
+    motif: 'scorpion',
+    label: 'STING',
+    exact: ['scorpion', 'sting', 'akrep'],
+    stems: ['akreb', 'akrep'],
+  },
+  {
+    motif: 'hand',
+    label: 'TOUCH',
+    exact: ['hand', 'hands', 'touch', 'reach', 'hold', 'holding', 'grip', 'palm', 'eller', 'ellerim', 'ellerin', 'dokun', 'tut'],
+    stems: ['eller', 'dokun', 'avuç', 'avuc'],
+  },
+  {
+    motif: 'brain',
+    label: 'MIND',
+    exact: ['mind', 'brain', 'thought', 'thoughts', 'memory', 'memories', 'insane', 'crazy', 'mad', 'madness', 'akıl', 'zihin', 'beyin', 'düşünce', 'hatıra', 'anı', 'deli', 'çılgın'],
+    stems: ['aklım', 'aklı', 'zihni', 'zihin', 'beyni', 'beyin', 'düşün', 'hatıra', 'delir', 'çılgın'],
+  },
+  {
+    motif: 'heart-fire',
+    label: 'PASSION',
+    exact: ['passion', 'burninglove', 'tutku', 'ihtiras', 'hararet'],
+    stems: ['tutku', 'ihtiras'],
+  },
+  {
+    motif: 'thorn-crown',
+    label: 'MARTYR',
+    exact: ['martyr', 'sacrifice', 'suffering', 'torment', 'azap', 'ıstırap', 'fedakarlık'],
+    stems: ['ıstırap', 'azab'],
+  },
+  {
+    motif: 'scroll',
+    label: 'SCRIPT',
+    exact: ['scroll', 'script', 'prophecy', 'contract', 'vows', 'ferman', 'yazıt', 'sözleşme'],
+    stems: ['ferman', 'yazıt'],
+  },
+  {
+    motif: 'bridge',
+    label: 'CROSSING',
+    exact: ['bridge', 'bridges', 'crossing', 'boğaz', 'köprüler'],
+    stems: ['köprül', 'boğaz'],
+  },
+  {
+    motif: 'lighthouse',
+    label: 'BEACON',
+    exact: ['lighthouse', 'beacon', 'guide', 'denizfeneri', 'rehber'],
+    stems: ['rehber'],
+  },
+  {
+    motif: 'rocket-boost',
+    label: 'LAUNCH',
+    exact: ['launch', 'liftoff', 'blastoff', 'supernova', 'fırlat', 'kalkış'],
+    stems: ['fırlat', 'kalkış'],
+  },
+  {
+    motif: 'flag',
+    label: 'BANNER',
+    exact: ['flag', 'banner', 'surrender', 'revolution', 'bayrak', 'sancak', 'devrim', 'isyan'],
+    stems: ['bayrağ', 'bayrak', 'sancak', 'devrim', 'isyan'],
   },
 ];
 
@@ -1461,6 +1643,253 @@ export const SemanticIcon: React.FC<SemanticIconProps> = ({
           <path d="M5.5 11.5H10L12 8.5H20L22 11.5H26.5V24H5.5V11.5Z" fill="currentColor" fillOpacity="0.2" />
           <circle cx="16" cy="17.5" r="4" />
           <circle cx="16" cy="17.5" r="1.5" fill="currentColor" stroke="none" />
+        </svg>
+      );
+
+    case 'drum':
+      return (
+        <svg {...common}>
+          <ellipse cx="16" cy="12" rx="10" ry="4" fill="currentColor" fillOpacity="0.18" />
+          <path d="M6 12V21C6 23.2 10.5 25 16 25C21.5 25 26 23.2 26 21V12" />
+          <line x1="8" y1="6" x2="15" y2="11.5" />
+          <line x1="24" y1="6" x2="17" y2="11.5" />
+        </svg>
+      );
+
+    case 'lantern':
+      return (
+        <svg {...common}>
+          <path d="M12 8H20L22 14V22L19 25H13L10 22V14L12 8Z" fill="currentColor" fillOpacity="0.18" />
+          <path d="M13 8C13 5.8 14.3 4.5 16 4.5C17.7 4.5 19 5.8 19 8" />
+          <line x1="16" y1="13" x2="16" y2="20" />
+        </svg>
+      );
+
+    case 'candle':
+      return (
+        <svg {...common}>
+          <rect x="12" y="14" width="8" height="12.5" rx="1" fill="currentColor" fillOpacity="0.2" />
+          <path d="M16 5C17.8 7.5 18.5 9.2 18.5 10.5C18.5 11.9 17.4 13 16 13C14.6 13 13.5 11.9 13.5 10.5C13.5 9.2 14.2 7.5 16 5Z" fill="currentColor" fillOpacity="0.32" />
+        </svg>
+      );
+
+    case 'train':
+      return (
+        <svg {...common}>
+          <rect x="8.5" y="6" width="15" height="16" rx="3" fill="currentColor" fillOpacity="0.18" />
+          <line x1="8.5" y1="14.5" x2="23.5" y2="14.5" />
+          <circle cx="12.5" cy="18.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="19.5" cy="18.5" r="1.2" fill="currentColor" stroke="none" />
+          <line x1="10.5" y1="22" x2="8" y2="27" />
+          <line x1="21.5" y1="22" x2="24" y2="27" />
+        </svg>
+      );
+
+    case 'blackhole':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="16" r="5" fill="currentColor" fillOpacity="0.45" />
+          <ellipse cx="16" cy="16" rx="12.5" ry="4.2" transform="rotate(-18 16 16)" />
+          <circle cx="16" cy="16" r="9.5" strokeDasharray="3 5" strokeOpacity="0.55" />
+        </svg>
+      );
+
+    case 'crystal-ball':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="14" r="8.5" fill="currentColor" fillOpacity="0.16" />
+          <path d="M12.5 11.5C13.5 9.5 15.5 8.8 17.5 9.2" strokeOpacity="0.7" />
+          <path d="M10 25.5H22L20 22.2H12L10 25.5Z" fill="currentColor" fillOpacity="0.24" />
+        </svg>
+      );
+
+    case 'bow':
+      return (
+        <svg {...common}>
+          <path d="M9 7C17 9 20 14 20 16C20 18 17 23 9 25" />
+          <line x1="9" y1="7" x2="9" y2="25" strokeOpacity="0.6" />
+          <line x1="5" y1="16" x2="27" y2="16" />
+          <polyline points="23,12.5 27,16 23,19.5" />
+        </svg>
+      );
+
+    case 'axe':
+      return (
+        <svg {...common}>
+          <line x1="8" y1="26" x2="22" y2="8" />
+          <path d="M16 10C19.5 7 24 8 26 12.5C23 15.5 19.5 16 16.5 14" fill="currentColor" fillOpacity="0.24" />
+        </svg>
+      );
+
+    case 'syringe':
+      return (
+        <svg {...common}>
+          <line x1="6" y1="26" x2="11" y2="21" />
+          <path d="M10 18L19 9L23 13L14 22L10 18Z" fill="currentColor" fillOpacity="0.22" />
+          <line x1="17" y1="7" x2="25" y2="15" />
+          <line x1="21" y1="11" x2="25.5" y2="6.5" />
+        </svg>
+      );
+
+    case 'cigarette':
+      return (
+        <svg {...common}>
+          <rect x="4.5" y="19" width="21" height="4.5" rx="1" fill="currentColor" fillOpacity="0.18" />
+          <line x1="10" y1="19" x2="10" y2="23.5" />
+          <path d="M23 16C23 13.5 26 12.5 25.5 9.5" />
+          <path d="M19.5 16C19.5 14 22 13 21.5 10.5" strokeOpacity="0.65" />
+        </svg>
+      );
+
+    case 'radio':
+      return (
+        <svg {...common}>
+          <rect x="5" y="12" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.16" />
+          <line x1="9" y1="12" x2="22" y2="6" />
+          <circle cx="11.5" cy="19" r="3" />
+          <line x1="18" y1="17" x2="23.5" y2="17" />
+          <line x1="18" y1="21" x2="23.5" y2="21" />
+        </svg>
+      );
+
+    case 'tv':
+      return (
+        <svg {...common}>
+          <rect x="5" y="10" width="22" height="16" rx="2.5" fill="currentColor" fillOpacity="0.16" />
+          <polyline points="11,5.5 16,10 21,5.5" />
+          <rect x="8" y="13" width="12" height="10" rx="1" strokeOpacity="0.65" />
+          <circle cx="23.5" cy="15.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="23.5" cy="19.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+
+    case 'paw':
+      return (
+        <svg {...common}>
+          <path d="M10.5 21C10.5 17.5 13 15.5 16 15.5C19 15.5 21.5 17.5 21.5 21C21.5 23.5 19.2 25 16 25C12.8 25 10.5 23.5 10.5 21Z" fill="currentColor" fillOpacity="0.24" />
+          <circle cx="8.5" cy="14" r="2" fill="currentColor" fillOpacity="0.24" />
+          <circle cx="13.5" cy="10.5" r="2" fill="currentColor" fillOpacity="0.24" />
+          <circle cx="18.5" cy="10.5" r="2" fill="currentColor" fillOpacity="0.24" />
+          <circle cx="23.5" cy="14" r="2" fill="currentColor" fillOpacity="0.24" />
+        </svg>
+      );
+
+    case 'raven':
+      return (
+        <svg {...common}>
+          <path d="M5 18C9 11 14 8 20 8L27 11L21 13C20 18 16 23 9 25L12 19L5 18Z" fill="currentColor" fillOpacity="0.24" />
+          <circle cx="19.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+
+    case 'owl':
+      return (
+        <svg {...common}>
+          <path d="M9 10L12 12H20L23 10V18C23 22.5 20 26 16 26C12 26 9 22.5 9 18V10Z" fill="currentColor" fillOpacity="0.18" />
+          <circle cx="13" cy="16" r="2.2" />
+          <circle cx="19" cy="16" r="2.2" />
+          <polygon points="15,19 17,19 16,21.5" fill="currentColor" stroke="none" />
+        </svg>
+      );
+
+    case 'shark':
+      return (
+        <svg {...common}>
+          <path d="M5 24C9 17 13 9 19 6C17.5 13 18.5 18 24 24H5Z" fill="currentColor" fillOpacity="0.24" />
+          <path d="M4 26.5C8 24.5 12 24.5 16 26.5C20 28.5 24 28.5 28 26.5" />
+        </svg>
+      );
+
+    case 'scorpion':
+      return (
+        <svg {...common}>
+          <path d="M16 24V15C16 11 19 8 23 8C25 8 26 10 24.5 11.5" />
+          <path d="M12 16C9 15 7 12.5 8 9.5" />
+          <path d="M12 20L7 22M12 23L8 26M20 20L25 22" />
+          <ellipse cx="14.5" cy="19.5" rx="3" ry="5" fill="currentColor" fillOpacity="0.22" />
+        </svg>
+      );
+
+    case 'hand':
+      return (
+        <svg {...common}>
+          <path d="M11 15V8.5C11 7.7 12.5 7.7 12.5 8.5V14M14 14V6.5C14 5.7 15.5 5.7 15.5 6.5V14M17 14V7.5C17 6.7 18.5 6.7 18.5 7.5V14M20 15V10C20 9.2 21.5 9.2 21.5 10V18.5C21.5 22.8 18.8 26 15 26C11.5 26 9 23.2 8 19.5L6.5 15.5C6.2 14.5 7.5 13.8 8.3 14.5L11 17" fill="currentColor" fillOpacity="0.16" />
+        </svg>
+      );
+
+    case 'brain':
+      return (
+        <svg {...common}>
+          <path d="M15.5 8C11.5 8 8.5 10.5 8.5 14C7 15 6.5 17.5 8 19.5C8 22.5 10.8 24.5 14.5 24.5H15.5V8Z" fill="currentColor" fillOpacity="0.18" />
+          <path d="M16.5 8C20.5 8 23.5 10.5 23.5 14C25 15 25.5 17.5 24 19.5C24 22.5 21.2 24.5 17.5 24.5H16.5V8Z" fill="currentColor" fillOpacity="0.18" />
+        </svg>
+      );
+
+    case 'heart-fire':
+      return (
+        <svg {...common}>
+          <path d="M16 26.5C16 26.5 6.5 20.5 6.5 13.8C6.5 10.5 9 8.2 12 8.2C13.8 8.2 15.2 9.2 16 10.6C16.8 9.2 18.2 8.2 20 8.2C23 8.2 25.5 10.5 25.5 13.8C25.5 20.5 16 26.5 16 26.5Z" fill="currentColor" fillOpacity="0.22" />
+          <path d="M16 4L18.5 8.5L16 11L13.5 8.5L16 4Z" fill="currentColor" fillOpacity="0.35" />
+        </svg>
+      );
+
+    case 'thorn-crown':
+      return (
+        <svg {...common}>
+          <ellipse cx="16" cy="16" rx="10.5" ry="5" />
+          <line x1="9" y1="11.5" x2="6.5" y2="8.5" />
+          <line x1="16" y1="11" x2="16" y2="7" />
+          <line x1="23" y1="11.5" x2="25.5" y2="8.5" />
+          <line x1="11" y1="20.5" x2="9" y2="24" />
+          <line x1="21" y1="20.5" x2="23" y2="24" />
+        </svg>
+      );
+
+    case 'scroll':
+      return (
+        <svg {...common}>
+          <path d="M9 7H23C24.5 7 25.5 8 25.5 9.5C25.5 11 24.5 12 23 12H22V23C22 24.5 21 25.5 19.5 25.5H8.5C7 25.5 6 24.5 6 23C6 21.5 7 20.5 8.5 20.5H10V9.5C10 8 9 7 9 7Z" fill="currentColor" fillOpacity="0.16" />
+          <line x1="13" y1="14" x2="19" y2="14" />
+          <line x1="13" y1="18" x2="19" y2="18" />
+        </svg>
+      );
+
+    case 'bridge':
+      return (
+        <svg {...common}>
+          <line x1="4" y1="22" x2="28" y2="22" />
+          <line x1="9.5" y1="9" x2="9.5" y2="26" />
+          <line x1="22.5" y1="9" x2="22.5" y2="26" />
+          <path d="M4 18C6.5 16 8.5 13 9.5 10C12 16 20 16 22.5 10C23.5 13 25.5 16 28 18" />
+        </svg>
+      );
+
+    case 'lighthouse':
+      return (
+        <svg {...common}>
+          <polygon points="12,26 13.5,11 18.5,11 20,26" fill="currentColor" fillOpacity="0.2" />
+          <polygon points="13,11 16,6.5 19,11" fill="currentColor" fillOpacity="0.28" />
+          <line x1="6" y1="8.5" x2="11" y2="9.5" />
+          <line x1="26" y1="8.5" x2="21" y2="9.5" />
+          <line x1="9" y1="26" x2="23" y2="26" />
+        </svg>
+      );
+
+    case 'rocket-boost':
+      return (
+        <svg {...common}>
+          <path d="M16 5C20 9 21 15 20 20H12C11 15 12 9 16 5Z" fill="currentColor" fillOpacity="0.22" />
+          <path d="M12 17L8 21V24L12 21" />
+          <path d="M20 17L24 21V24L20 21" />
+          <path d="M14 23L16 27.5L18 23" />
+        </svg>
+      );
+
+    case 'flag':
+      return (
+        <svg {...common}>
+          <line x1="8" y1="6" x2="8" y2="27" />
+          <path d="M8 7C12 5.5 16 9.5 24 7.5V17.5C16 19.5 12 15.5 8 17" fill="currentColor" fillOpacity="0.22" />
         </svg>
       );
   }

@@ -76,7 +76,7 @@ export const WhiteStudioTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx })
               return (
                 <span
                   key={`${currentLine?.id}-${idx}`}
-                  className={`studio-word ${motion.isHero ? 'is-hero' : ''}`}
+                  className={`studio-word ${motion.isHero ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
                   style={{
                     opacity: 0.12 + motion.opacity * 0.88,
                     filter: motion.blur > 0.35 ? `blur(${(motion.blur * 0.55).toFixed(1)}px)` : 'none',

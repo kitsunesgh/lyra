@@ -90,7 +90,7 @@ export const GhostSerifTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
           return (
             <span
               key={`${currentLine?.id}-${idx}`}
-              className={`ghost-word ${motion.isHero ? 'is-hero' : ''}`}
+              className={`ghost-word ${motion.isHero ? 'is-hero' : ''} ${word.isBacking ? 'is-backing-vocal' : ''}`}
               style={{
                 opacity: motion.opacity,
                 textShadow: fgShadow,

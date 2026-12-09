@@ -124,7 +124,7 @@ export const GlowOverlayTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx })
                 return (
                   <span
                     key={`${rowIdx}-${index}`}
-                    className={`overlay-word ${motion.isHero ? 'is-hero' : ''}`}
+                    className={`overlay-word ${motion.isHero ? 'is-hero' : ''} ${segment.isBacking ? 'is-backing-vocal' : ''}`}
                     style={{
                       opacity: motion.opacity,
                       filter: motion.blur > 0.2 ? `blur(${motion.blur.toFixed(1)}px)` : 'none',

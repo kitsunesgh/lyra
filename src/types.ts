@@ -16,6 +16,8 @@ export interface WordSegment {
   startRatio: number; // 0..1 within active line
   endRatio: number;   // 0..1 within active line
   isConnector: boolean;
+  /** True when this word sits inside parentheses like "(keep breathing)" or "(yeah)" */
+  isBacking?: boolean;
 }
 
 export interface LyricLine {
@@ -24,6 +26,8 @@ export interface LyricLine {
   endTimeMs: number;
   text: string;
   words: WordSegment[];
+  /** True when the entire line is wrapped in parentheses as a backing vocal / whisper */
+  isPureBacking?: boolean;
 }
 
 export interface TrackInfo {
@@ -37,14 +41,19 @@ export interface TrackInfo {
   externalUrl?: string;
 }
 
+export type TempoPhase = 'calm' | 'building' | 'drop' | 'steady';
+
 export interface TempoProfile {
   bpm: number;
   vibe: 'slow' | 'groove' | 'hype';
   energy: number;       // 0.15 .. 1
   wordsPerSec: number;
-  motionSpeed: number;  // 0.68 .. 1.32
-  driftScale: number;   // 0.72 .. 1.3
-  attackWindow: number; // 0.12 .. 0.28
+  motionSpeed: number;  // 0.65 .. 1.45
+  driftScale: number;   // 0.72 .. 1.4
+  attackWindow: number; // 0.1 .. 0.28
+  /** Detects slow-to-fast rock/chorus crescendos: 0 = steady, 0.3..1 = surging/dropping */
+  surge: number;
+  phase: TempoPhase;
 }
 
 export type LyricStatus = 'idle' | 'loading' | 'synced' | 'plain' | 'instrumental' | 'not-found';
@@ -64,6 +73,7 @@ export interface VisualSettings {
   bloom: number;           // 0.3 .. 1.7
   motionIntensity: number; // 0.3 .. 1.6
   wordIcons: boolean;      // semantic floating icons above words
+  ambientMotion: boolean;  // subtle animated thematic backdrops behind lyrics
   ambientGlow: boolean;
   syncOffsetMs: number;    // -3000 .. 3000
   cleanMode: boolean;      // hide all HUD for OBS/screen capture
@@ -86,7 +96,7 @@ export const THEMES: ThemeMeta[] = [
     name: 'Kinetic Mix',
     shortName: 'Mix Flow',
     hotkey: '1',
-    tagline: 'Seamless motion-only blend of all modes with Steadicam & crossfade',
+    tagline: '12 high-energy motion languages blended seamlessly with Steadicam & crossfades',
     defaultAspect: '16:9',
     accent: '#e2e8f0',
   },
@@ -95,7 +105,7 @@ export const THEMES: ThemeMeta[] = [
     name: 'CRT Spatial',
     shortName: 'CRT 3D',
     hotkey: '2',
-    tagline: '3D spatial word cluster, CRT scanlines & RGB fringing',
+    tagline: 'Collision-free 3D spatial grid, CRT scanlines & RGB fringing',
     defaultAspect: '16:9',
     accent: '#9ee8ff',
   },

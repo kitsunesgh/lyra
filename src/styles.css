@@ -85,6 +85,126 @@ body,
   box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
+.lyra-ambient-motif-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+
+.lyra-viewport.is-light-stage .lyra-ambient-motif-canvas {
+  mix-blend-mode: multiply;
+  opacity: 0.65;
+}
+
+.lyra-viewport.is-drop-surge {
+  box-shadow: 0 0 90px rgba(255, 255, 255, 0.14);
+}
+
+.lyra-cine-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+
+.lyra-cine-incoming {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform, opacity, filter;
+}
+
+.lyra-cine-outgoing {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 10%;
+  font-family: var(--font-editorial);
+  font-weight: 700;
+  font-size: clamp(2rem, 5.4vw, 4.8rem);
+  color: rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+
+.lyra-cine-outgoing.is-light {
+  color: rgba(22, 22, 24, 0.45);
+}
+
+/* Pure parenthetical "(backing vocal / whisper)" stereo echo presentation */
+.lyra-backing-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10%;
+  z-index: 3;
+  color: #ffffff;
+}
+
+.lyra-backing-stage.is-light {
+  color: #161618;
+}
+
+.lyra-backing-main {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-family: var(--font-serif-soft);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.65rem, 4.2vw, 3.6rem);
+  text-shadow: 0 0 28px rgba(255, 255, 255, 0.45);
+  will-change: transform, opacity, filter;
+}
+
+.lyra-backing-stage.is-light .lyra-backing-main {
+  text-shadow: none;
+}
+
+.lyra-backing-paren {
+  opacity: 0.4;
+  margin: 0 0.12em;
+}
+
+.lyra-backing-echo {
+  position: absolute;
+  text-align: center;
+  font-family: var(--font-serif-soft);
+  font-style: italic;
+  font-size: clamp(1.6rem, 4vw, 3.4rem);
+  filter: blur(3.5px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Inline parenthetical words inside a main lyric line */
+.is-backing-vocal {
+  font-family: var(--font-serif-soft) !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  font-size: 0.68em !important;
+  opacity: 0.72;
+  letter-spacing: 0.06em;
+  vertical-align: 0.14em;
+}
+
+.lyra-pill.is-drop {
+  border-color: rgba(255, 160, 90, 0.65) !important;
+  background: rgba(255, 120, 60, 0.18) !important;
+  color: #ffd0a6 !important;
+}
+
 .theme-stage {
   position: relative;
   width: 100%;
@@ -201,8 +321,13 @@ body,
    THEME 1: CRT SPATIAL (@wi1hs.fx — "Sometimes")
    ========================================================================== */
 
-.theme-crt-spatial {
-  background: #000000;
+.theme-crt-spatial,
+.theme-glow-overlay,
+.theme-ghost-serif,
+.theme-luminance,
+.theme-obsidian,
+.theme-kinetic-mix {
+  background: transparent;
 }
 
 .crt-wireframe {
@@ -326,7 +451,7 @@ body,
    ========================================================================== */
 
 .theme-glow-overlay {
-  background: #000000;
+  background: transparent;
 }
 
 .overlay-halo {
@@ -377,7 +502,7 @@ body,
    ========================================================================== */
 
 .theme-ghost-serif {
-  background: #000000;
+  background: transparent;
   padding: 0 6%;
 }
 
@@ -450,7 +575,7 @@ body,
    ========================================================================== */
 
 .theme-white-studio {
-  background: #ffffff;
+  background: transparent;
   color: #161618;
   padding: clamp(1.5rem, 5vw, 4.5rem);
 }
@@ -708,7 +833,7 @@ body,
    ========================================================================== */
 
 .theme-luminance {
-  background: #000000;
+  background: transparent;
   padding: 0 9%;
 }
 
@@ -943,7 +1068,7 @@ body,
    ========================================================================== */
 
 .theme-obsidian {
-  background: #000000;
+  background: transparent;
   padding: 0 10%;
 }
 
@@ -1083,7 +1208,7 @@ body,
    ========================================================================== */
 
 .theme-kinetic-mix {
-  background: #000000;
+  background: transparent;
 }
 
 .mix-ambient-halo {

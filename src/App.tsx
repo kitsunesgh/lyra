@@ -28,6 +28,9 @@ import {
 import { computeAudioDynamics } from './lib/audioPulse';
 import { computeTempoProfile } from './lib/tempo';
 import { CanvasEffects } from './components/CanvasEffects';
+import { AmbientMotifBackdrop } from './components/AmbientMotifBackdrop';
+import { CinematicTransition } from './components/CinematicTransition';
+import { findLineMotifs } from './lib/semanticIcons';
 import { CrtSpatialTheme } from './components/themes/CrtSpatialTheme';
 import { GlowOverlayTheme } from './components/themes/GlowOverlayTheme';
 import { GhostSerifTheme } from './components/themes/GhostSerifTheme';
@@ -51,6 +54,7 @@ const DEFAULT_SETTINGS: VisualSettings = {
   bloom: 1.05,
   motionIntensity: 1.08,
   wordIcons: true,
+  ambientMotion: true,
   ambientGlow: false,
   syncOffsetMs: 0,
   cleanMode: false,
@@ -446,6 +450,11 @@ export const App: React.FC = () => {
   const activeThemeMeta = THEMES.find((t) => t.id === settings.theme) ?? THEMES[0];
   const isLightTheme = Boolean(activeThemeMeta.isLight);
 
+  const primaryLineMotif = useMemo(() => {
+    if (!currentLine) return undefined;
+    return findLineMotifs(currentLine.words)[0]?.motif;
+  }, [currentLine]);
+
   const lyricCtx: ActiveLyricContext = {
     track,
     lines,
@@ -503,8 +512,25 @@ export const App: React.FC = () => {
 
   return (
     <main className={`lyra-shell ${isLightTheme ? 'is-light-bg' : 'is-dark-bg'}`}>
-      <div className={`lyra-viewport ${aspectClass} ${isLightTheme ? 'is-light-stage' : ''}`}>
-        {renderTheme(settings.theme)}
+      <div className={`lyra-viewport ${aspectClass} ${isLightTheme ? 'is-light-stage' : ''} ${tempo.phase === 'drop' ? 'is-drop-surge' : ''}`}>
+        <AmbientMotifBackdrop
+          motif={primaryLineMotif}
+          tempo={tempo}
+          beatEnergy={beatEnergy}
+          isLightTheme={isLightTheme}
+          enabled={settings.ambientMotion}
+        />
+        <CinematicTransition
+          themeId={settings.theme}
+          currentLine={currentLine}
+          activeIndex={activeIndex}
+          lineProgress={lineProgress}
+          tempo={tempo}
+          settings={settings}
+          isLightTheme={isLightTheme}
+        >
+          {renderTheme(settings.theme)}
+        </CinematicTransition>
         <CanvasEffects
           settings={settings}
           isLightTheme={isLightTheme}

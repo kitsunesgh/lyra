@@ -40,8 +40,18 @@ export function buildWordSegments(text: string): WordSegment[] {
 
   if (rawWords.length === 0) return [];
 
+  // Track parentheses state across words so "(keep breathing)" marks every inner token as backing vocal
+  let parenDepth = 0;
+  const backingFlags = rawWords.map((word) => {
+    const opens = (word.match(/\(/g) ?? []).length;
+    const closes = (word.match(/\)/g) ?? []).length;
+    const isInside = parenDepth > 0 || opens > 0;
+    parenDepth = Math.max(0, parenDepth + opens - closes);
+    return isInside;
+  });
+
   // Weight each word slightly by length + minimum pause weight so cadence feels natural
-  const weights = rawWords.map((w) => Math.max(2, w.replace(/[^a-zA-Z0-9\u00C0-\u024F]/g, '').length) + 1.2);
+  const weights = rawWords.map((w) => Math.max(2, w.replace(/[^a-zA-Z0-9\u00C0-\u024FçğıöşüÇĞİÖŞÜ]/g, '').length) + 1.2);
   const totalWeight = weights.reduce((a, b) => a + b, 0);
 
   let cursor = 0;
@@ -49,12 +59,13 @@ export function buildWordSegments(text: string): WordSegment[] {
     const startRatio = cursor / totalWeight;
     cursor += weights[idx];
     const endRatio = cursor / totalWeight;
-    const normalized = word.toLowerCase().replace(/[^a-z\u00C0-\u024F]/g, '');
+    const normalized = word.toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü]/g, '');
     return {
       text: word,
       startRatio,
       endRatio,
       isConnector: CONNECTOR_WORDS.has(normalized) && word.length <= 3,
+      isBacking: backingFlags[idx],
     };
   });
 }
@@ -97,12 +108,18 @@ export function parseLrc(lrcText: string, durationMs: number): LyricLine[] {
       ? Math.min(next.timeMs, current.timeMs + maxLineSpan)
       : Math.min(durationMs || current.timeMs + 4500, current.timeMs + 5000);
 
+    const words = buildWordSegments(current.text);
+    const isPureBacking =
+      /^\(.*\)$/.test(current.text.trim()) ||
+      (words.length > 0 && words.every((w) => w.isBacking));
+
     result.push({
       id: `${current.timeMs}-${i}`,
       timeMs: current.timeMs,
       endTimeMs: Math.max(current.timeMs + 600, endTimeMs),
       text: current.text,
-      words: buildWordSegments(current.text),
+      words,
+      isPureBacking,
     });
   }
 
@@ -125,12 +142,16 @@ export function parsePlainLyrics(plainText: string, durationMs: number): LyricLi
   return rows.map((text, idx) => {
     const timeMs = Math.round(leadIn + idx * step);
     const endTimeMs = Math.round(timeMs + step * 0.92);
+    const words = buildWordSegments(text);
+    const isPureBacking =
+      /^\(.*\)$/.test(text.trim()) || (words.length > 0 && words.every((w) => w.isBacking));
     return {
       id: `plain-${idx}`,
       timeMs,
       endTimeMs,
       text,
-      words: buildWordSegments(text),
+      words,
+      isPureBacking,
     };
   });
 }

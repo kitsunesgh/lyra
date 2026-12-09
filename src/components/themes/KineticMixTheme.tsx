@@ -382,7 +382,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
             return (
               <span
                 key={idx}
-                className={`mix-word ${m.isHero ? 'is-hero' : ''}`}
+                className={`mix-word ${m.isHero ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
                 style={{
                   opacity: m.opacity,
                   textShadow: glowShadow,
@@ -442,7 +442,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
                   return (
                     <span
                       key={index}
-                      className={`mix-word font-sans-bold ${index === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                      className={`mix-word font-sans-bold ${index === choreo.heroWordIndex ? 'is-hero' : ''} ${segment.isBacking ? 'is-backing-vocal' : ''}`}
                       style={{
                         opacity: 0.08 + rev * 0.92,
                         textShadow: glowShadow,
@@ -488,7 +488,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
             return (
               <span
                 key={idx}
-                className={`mix-word font-sans-bold ${idx === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                className={`mix-word font-sans-bold ${idx === choreo.heroWordIndex ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
                 style={{
                   opacity: Math.max(0.04, rev),
                   textShadow: glowShadow,
@@ -536,7 +536,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
             return (
               <span
                 key={idx}
-                className={`mix-word ${idx === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                className={`mix-word ${idx === choreo.heroWordIndex ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
                 style={{
                   opacity: 0.1 + rev * 0.9,
                   textShadow: glowShadow,
@@ -594,7 +594,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
             return (
               <span
                 key={idx}
-                className={`mix-word font-sans-bold ${isFocus ? 'is-hero' : ''}`}
+                className={`mix-word font-sans-bold ${isFocus ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
                 style={{
                   opacity: isFocus ? 1 : dist === 1 ? 0.42 : 0.18,
                   filter: isFocus ? 'none' : `blur(${(dist * 3.8).toFixed(1)}px)`,
@@ -718,7 +718,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
             return (
               <span
                 key={idx}
-                className={`mix-word font-impact ${idx === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                className={`mix-word font-impact ${idx === choreo.heroWordIndex ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
                 style={{
                   opacity: 0.12 + wRev * 0.88,
                   textShadow: glowShadow,
@@ -782,7 +782,7 @@ const MixMotionLayer: React.FC<LayerProps> = ({
               return (
                 <span
                   key={index}
-                  className={`mix-word ${isImpact ? 'font-impact' : 'font-sans-bold'} ${index === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                  className={`mix-word ${isImpact ? 'font-impact' : 'font-sans-bold'} ${index === choreo.heroWordIndex ? 'is-hero' : ''} ${segment.isBacking ? 'is-backing-vocal' : ''}`}
                   style={{
                     opacity: rawRev <= 0.01 ? 0 : Math.min(1, rev * 1.35),
                     textShadow: glowShadow,
