@@ -118,27 +118,6 @@ body,
   will-change: transform, opacity, filter;
 }
 
-.lyra-cine-outgoing {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 0 10%;
-  font-family: var(--font-editorial);
-  font-weight: 700;
-  font-size: clamp(2rem, 5.4vw, 4.8rem);
-  color: rgba(255, 255, 255, 0.72);
-  pointer-events: none;
-  will-change: transform, opacity, filter;
-}
-
-.lyra-cine-outgoing.is-light {
-  color: rgba(22, 22, 24, 0.45);
-}
-
 /* Pure parenthetical "(backing vocal / whisper)" stereo echo presentation */
 .lyra-backing-stage {
   position: relative;
