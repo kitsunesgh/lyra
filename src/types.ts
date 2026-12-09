@@ -5,7 +5,10 @@ export type ThemeId =
   | 'ghost-serif'
   | 'white-studio'
   | 'luminance-reveal'
-  | 'obsidian-eclipse';
+  | 'obsidian-eclipse'
+  | 'crimson-noir'
+  | 'blueprint-brutal'
+  | 'velvet-tape';
 
 export type AspectMode = 'full' | '16:9' | '4:3';
 
@@ -154,6 +157,33 @@ export const THEMES: ThemeMeta[] = [
     tagline: 'Dark platinum astrolabe HUD, beat font swaps & semantic emblems',
     defaultAspect: '4:3',
     accent: '#cbd5e1',
+  },
+  {
+    id: 'crimson-noir',
+    name: 'Crimson Noir',
+    shortName: 'Crimson',
+    hotkey: '8',
+    tagline: 'Velvet blood-red laser horizon, white-hot serif & crimson bloom',
+    defaultAspect: '16:9',
+    accent: '#ff2e43',
+  },
+  {
+    id: 'blueprint-brutal',
+    name: 'Blueprint',
+    shortName: 'Blueprint',
+    hotkey: '9',
+    tagline: 'Swiss schematic grid, animated crop brackets & live coordinates',
+    defaultAspect: '16:9',
+    accent: '#38bdf8',
+  },
+  {
+    id: 'velvet-tape',
+    name: 'Velvet Tape',
+    shortName: '35mm Tape',
+    hotkey: '0',
+    tagline: '35mm analog cinema letterbox, 24fps timecode & warm halation serif',
+    defaultAspect: '16:9',
+    accent: '#fb923c',
   },
 ];
 

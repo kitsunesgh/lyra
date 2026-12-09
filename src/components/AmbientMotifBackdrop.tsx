@@ -32,15 +32,26 @@ type LoopKind =
   | 'ink-bloom'
   | 'checkmate-grid'
   | 'predator-slash'
-  | 'film-frame';
+  | 'film-frame'
+  | 'dna-helix'
+  | 'prism-beams'
+  | 'pendulum-wave'
+  | 'hex-pulse'
+  | 'constellation-mesh'
+  | 'vhs-tracking-lines'
+  | 'blueprint-crosshairs'
+  | 'crimson-pulse-slit';
 
 const FALLBACK_CALM_LOOPS: LoopKind[] = [
   'aurora',
   'cosmos',
+  'constellation-mesh',
   'ink-bloom',
   'sonic',
+  'pendulum-wave',
   'horizon-grid',
   'smoke',
+  'hex-pulse',
 ];
 
 function motifToLoop(motif: SemanticMotifId | undefined, activeIndex: number, phase: TempoProfile['phase']): LoopKind {
@@ -181,7 +192,41 @@ function motifToLoop(motif: SemanticMotifId | undefined, activeIndex: number, ph
     case 'book':
     case 'scroll':
     case 'compass':
+    case 'polaroid':
+    case 'ticket':
       return 'film-frame';
+    case 'dna':
+    case 'fingerprint':
+      return 'dna-helix';
+    case 'prism':
+    case 'aura':
+    case 'lotus':
+      return 'prism-beams';
+    case 'bell':
+    case 'helm':
+      return 'pendulum-wave';
+    case 'portal':
+    case 'maze':
+    case 'keyhole':
+      return 'hex-pulse';
+    case 'satellite':
+    case 'telescope':
+    case 'comet-ring':
+      return 'constellation-mesh';
+    case 'cassette':
+      return 'vhs-tracking-lines';
+    case 'katana':
+    case 'shuriken':
+    case 'scythe':
+    case 'trident':
+    case 'claw':
+      return 'crimson-pulse-slit';
+    case 'stormcloud':
+      return 'rain';
+    case 'desert':
+      return 'solar-rays';
+    case 'chalice':
+      return 'glint';
   }
 }
 
@@ -856,6 +901,137 @@ export const AmbientMotifBackdrop: React.FC<AmbientMotifBackdropProps> = ({
             ctx.strokeRect(margin, y + drift, 8, 14);
             ctx.strokeRect(w - margin - 8, y + drift, 8, 14);
           }
+          break;
+        }
+
+        case 'dna-helix': {
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.11 + beat * 0.06).toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+          const midX = w * 0.5;
+          for (let y = 0; y <= h; y += 22) {
+            const ph = y * 0.018 - sec * 1.4 * speed;
+            const x1 = midX + Math.sin(ph) * 90;
+            const x2 = midX - Math.sin(ph) * 90;
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            ctx.fillStyle = `rgba(${rgb}, ${(0.22 + beat * 0.1).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x1, y, 2, 0, Math.PI * 2);
+            ctx.arc(x2, y, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+        }
+
+        case 'prism-beams': {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const len = Math.max(w, h) * 0.7;
+          for (let i = 0; i < 6; i++) {
+            const a = sec * 0.18 * speed + (i * Math.PI) / 3;
+            const grad = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+            grad.addColorStop(0, `rgba(${rgb}, ${(0.09 + beat * 0.06).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 12;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+            ctx.stroke();
+          }
+          break;
+        }
+
+        case 'pendulum-wave': {
+          const n = 14;
+          const cy = h * 0.5;
+          ctx.fillStyle = `rgba(${rgb}, ${(0.18 + beat * 0.1).toFixed(3)})`;
+          for (let i = 0; i < n; i++) {
+            const x = w * (0.14 + (i / (n - 1)) * 0.72);
+            const y = cy + Math.sin(sec * (1.2 + i * 0.09) * speed) * (h * 0.22);
+            ctx.beginPath();
+            ctx.arc(x, y, 2.5 + beat * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+        }
+
+        case 'hex-pulse': {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          for (let ring = 0; ring < 3; ring++) {
+            const phase = (sec * 0.28 * speed + ring * 0.33) % 1;
+            const r = 40 + phase * Math.min(w, h) * 0.42;
+            ctx.strokeStyle = `rgba(${rgb}, ${((1 - phase) * (0.14 + beat * 0.08)).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let k = 0; k <= 6; k++) {
+              const a = (k * Math.PI) / 3 + sec * 0.12;
+              const px = cx + Math.cos(a) * r;
+              const py = cy + Math.sin(a) * r;
+              if (k === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          break;
+        }
+
+        case 'constellation-mesh': {
+          const pts = seeds.slice(0, 14).map((s) => ({
+            x: ((s.x + Math.sin(sec * 0.15 + s.p) * 0.04 + 1) % 1) * w,
+            y: ((s.y + Math.cos(sec * 0.12 + s.p) * 0.04 + 1) % 1) * h,
+          }));
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.075 + beat * 0.035).toFixed(3)})`;
+          ctx.lineWidth = 0.85;
+          for (let i = 0; i < pts.length; i++) {
+            for (let j = i + 1; j < pts.length; j++) {
+              const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+              if (d < 210) {
+                ctx.beginPath();
+                ctx.moveTo(pts[i].x, pts[i].y);
+                ctx.lineTo(pts[j].x, pts[j].y);
+                ctx.stroke();
+              }
+            }
+          }
+          break;
+        }
+
+        case 'vhs-tracking-lines': {
+          const bandY = ((sec * 0.16 * speed) % 1.2 - 0.1) * h;
+          ctx.fillStyle = `rgba(${rgb}, ${(0.045 + beat * 0.03).toFixed(3)})`;
+          ctx.fillRect(0, bandY, w, 2);
+          ctx.fillRect(0, bandY + 6, w, 1);
+          ctx.fillRect(0, h - bandY, w, 1.5);
+          break;
+        }
+
+        case 'blueprint-crosshairs': {
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.08 + beat * 0.04).toFixed(3)})`;
+          ctx.lineWidth = 0.9;
+          const ox = w * 0.5 + Math.sin(sec * 0.4) * 40;
+          const oy = h * 0.5 + Math.cos(sec * 0.35) * 28;
+          ctx.beginPath();
+          ctx.moveTo(0, oy);
+          ctx.lineTo(w, oy);
+          ctx.moveTo(ox, 0);
+          ctx.lineTo(ox, h);
+          ctx.stroke();
+          break;
+        }
+
+        case 'crimson-pulse-slit': {
+          const slitY = h * 0.5;
+          const slitH = 2 + beat * 16;
+          const grad = ctx.createLinearGradient(0, slitY - slitH, 0, slitY + slitH);
+          grad.addColorStop(0, 'rgba(255, 45, 75, 0)');
+          grad.addColorStop(0.5, `rgba(255, 55, 85, ${(0.14 + beat * 0.14).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 45, 75, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, slitY - slitH, w, slitH * 2);
           break;
         }
       }

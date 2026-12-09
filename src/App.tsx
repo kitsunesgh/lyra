@@ -38,6 +38,9 @@ import { WhiteStudioTheme } from './components/themes/WhiteStudioTheme';
 import { LuminanceRevealTheme } from './components/themes/LuminanceRevealTheme';
 import { ObsidianTheme } from './components/themes/ObsidianTheme';
 import { KineticMixTheme } from './components/themes/KineticMixTheme';
+import { CrimsonNoirTheme } from './components/themes/CrimsonNoirTheme';
+import { BlueprintBrutalTheme } from './components/themes/BlueprintBrutalTheme';
+import { VelvetTapeTheme } from './components/themes/VelvetTapeTheme';
 import { ControlDock } from './components/ControlDock';
 import { SpotifyModal } from './components/SpotifyModal';
 
@@ -388,9 +391,14 @@ export const App: React.FC = () => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
-      if (e.key >= '1' && e.key <= String(THEMES.length)) {
+      if (e.key >= '1' && e.key <= '9') {
         const picked = THEMES[Number(e.key) - 1];
         if (picked) updateSettings({ theme: picked.id });
+        return;
+      }
+      if (e.key === '0') {
+        const tenth = THEMES[9];
+        if (tenth) updateSettings({ theme: tenth.id });
         return;
       }
 
@@ -500,6 +508,12 @@ export const App: React.FC = () => {
         return <LuminanceRevealTheme ctx={lyricCtx} />;
       case 'obsidian-eclipse':
         return <ObsidianTheme ctx={lyricCtx} />;
+      case 'crimson-noir':
+        return <CrimsonNoirTheme ctx={lyricCtx} />;
+      case 'blueprint-brutal':
+        return <BlueprintBrutalTheme ctx={lyricCtx} />;
+      case 'velvet-tape':
+        return <VelvetTapeTheme ctx={lyricCtx} />;
     }
   };
 

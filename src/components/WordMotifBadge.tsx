@@ -8,7 +8,7 @@ interface WordMotifBadgeProps {
   revealProgress: number;
   beatEnergy: number;
   progressMs: number;
-  tone?: 'white' | 'amber' | 'cyan' | 'ink';
+  tone?: 'white' | 'amber' | 'cyan' | 'ink' | 'crimson';
   size?: number;
 }
 

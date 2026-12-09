@@ -26,17 +26,23 @@ type MixMotionLanguage =
   | 'whip-pan-carousel'
   | 'impact-strobe-rails'
   | 'luminance-flare'
-  | 'rgb-kinetic-split';
+  | 'rgb-kinetic-split'
+  | 'bracket-lock-grid'
+  | 'slit-horizon-cut'
+  | 'halation-italic-drift';
 
 const MOTION_LANGUAGES: MixMotionLanguage[] = [
   'whip-slam-overlay',
   'double-ghost-surge',
   'hero-monolith',
+  'bracket-lock-grid',
   'zoom-tunnel-burst',
   'diagonal-laser-slash',
+  'slit-horizon-cut',
   'kinetic-marquee-oppose',
   'rgb-kinetic-split',
   'spotlight-rack-focus',
+  'halation-italic-drift',
   'horizon-mirror-split',
   'whip-pan-carousel',
   'impact-strobe-rails',
@@ -614,6 +620,154 @@ const MixMotionLayer: React.FC<LayerProps> = ({
                   <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="cyan" size={42} />
                 )}
                 {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 8b. BRACKET LOCK GRID (inspired by Blueprint — animated corner brackets + numbered tokens!)
+  if (language === 'bracket-lock-grid') {
+    const rev = easeOutQuint(Math.min(1, lineProgress / 0.22));
+    return (
+      <div
+        className="mix-layer mix-lang-bracket"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className="mix-bracket-box"
+          style={{
+            transform: `scale(${(0.92 + rev * 0.08 + beatEnergy * 0.025).toFixed(3)})`,
+          }}
+        >
+          <span className="mix-brk tl" aria-hidden="true" />
+          <span className="mix-brk tr" aria-hidden="true" />
+          <span className="mix-brk bl" aria-hidden="true" />
+          <span className="mix-brk br" aria-hidden="true" />
+          <div className="mix-word-flow font-sans-bold-flow">
+            {words.map((w, idx) => {
+              const m = computeWordMotion(idx, words.length, w.startRatio, w.endRatio, w.isConnector, lineProgress, choreo, tempo, settings.motionIntensity);
+              const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+              const rawRev = (lineProgress - w.startRatio * 0.68) / 0.16;
+              return (
+                <span
+                  key={idx}
+                  className={`mix-word font-sans-bold ${m.isHero ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
+                  style={{
+                    opacity: m.opacity,
+                    textShadow: glowShadow,
+                    filter: m.blur > 0.25 ? `blur(${m.blur.toFixed(1)}px)` : 'none',
+                    transform: `translate3d(${m.xOffset.toFixed(1)}px, ${m.yOffset.toFixed(1)}px, 0) scale(${m.scale.toFixed(3)})`,
+                  }}
+                >
+                  {motifMatch && (
+                    <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
+                  )}
+                  <sup className="mix-token-idx">{String(idx + 1).padStart(2, '0')}</sup>
+                  {smartUpper(w.text, line.text)}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 8c. SLIT HORIZON CUT (inspired by Crimson Noir — luminous horizontal razor beam slicing editorial serif!)
+  if (language === 'slit-horizon-cut') {
+    const rev = easeOutQuint(Math.min(1, lineProgress / 0.2));
+    return (
+      <div
+        className="mix-layer mix-lang-slit"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className="mix-slit-beam"
+          style={{
+            opacity: 0.4 + beatEnergy * 0.48,
+            transform: `scaleX(${(0.25 + rev * 0.75).toFixed(3)}) scaleY(${(1 + beatEnergy * 2).toFixed(2)})`,
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="mix-word-flow font-serif"
+          style={{ letterSpacing: `${(0.03 + lineProgress * 0.1 * amp).toFixed(3)}em` }}
+        >
+          {words.map((w, idx) => {
+            const rawRev = (lineProgress - w.startRatio * 0.65) / 0.16;
+            const wRev = easeOutQuint(rawRev);
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            return (
+              <span
+                key={idx}
+                className={`mix-word ${idx === choreo.heroWordIndex ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
+                style={{
+                  opacity: 0.1 + wRev * 0.9,
+                  textShadow: glowShadow,
+                  transform: `translate3d(0, ${((1 - wRev) * (idx % 2 === 0 ? -36 : 36)).toFixed(1)}px, 0) scale(${(1.16 - wRev * 0.16).toFixed(3)})`,
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 8d. HALATION ITALIC DRIFT (inspired by Velvet Tape — poetic wide italic cinema serif gliding effortlessly!)
+  if (language === 'halation-italic-drift') {
+    const rev = easeOutQuint(Math.min(1, lineProgress / 0.26));
+    return (
+      <div
+        className="mix-layer mix-lang-halation"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: `${tr.transform} scale(${(0.95 + lineProgress * 0.1 * amp).toFixed(3)})`,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className="mix-word-flow font-serif is-italic"
+          style={{ letterSpacing: `${(0.015 + rev * 0.065 * amp).toFixed(3)}em` }}
+        >
+          {words.map((w, idx) => {
+            const m = computeWordMotion(idx, words.length, w.startRatio, w.endRatio, w.isConnector, lineProgress, choreo, tempo, settings.motionIntensity * 0.85);
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            const rawRev = (lineProgress - w.startRatio * 0.7) / 0.2;
+            return (
+              <span
+                key={idx}
+                className={`mix-word ${m.isHero ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
+                style={{
+                  opacity: m.opacity,
+                  textShadow: glowShadow,
+                  filter: m.blur > 0.25 ? `blur(${m.blur.toFixed(1)}px)` : 'none',
+                  transform: `translate3d(${(m.xOffset * 0.7).toFixed(1)}px, ${(m.yOffset * 0.7).toFixed(1)}px, 0) scale(${m.scale.toFixed(3)})`,
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
+                )}
+                {w.text}
               </span>
             );
           })}

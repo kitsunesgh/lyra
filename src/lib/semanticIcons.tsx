@@ -103,7 +103,31 @@ export type SemanticMotifId =
   | 'bridge'
   | 'lighthouse'
   | 'rocket-boost'
-  | 'flag';
+  | 'flag'
+  | 'scythe'
+  | 'trident'
+  | 'katana'
+  | 'shuriken'
+  | 'prism'
+  | 'keyhole'
+  | 'fingerprint'
+  | 'dna'
+  | 'satellite'
+  | 'telescope'
+  | 'maze'
+  | 'bell'
+  | 'ticket'
+  | 'cassette'
+  | 'polaroid'
+  | 'stormcloud'
+  | 'desert'
+  | 'chalice'
+  | 'aura'
+  | 'helm'
+  | 'lotus'
+  | 'comet-ring'
+  | 'claw'
+  | 'portal';
 
 export interface WordMotifMatch {
   wordIndex: number;
@@ -799,6 +823,150 @@ const MOTIF_RULES: MotifRule[] = [
     label: 'BANNER',
     exact: ['flag', 'banner', 'surrender', 'revolution', 'bayrak', 'sancak', 'devrim', 'isyan'],
     stems: ['bayrağ', 'bayrak', 'sancak', 'devrim', 'isyan'],
+  },
+  {
+    motif: 'scythe',
+    label: 'REAPER',
+    exact: ['reaper', 'scythe', 'grim', 'harvest', 'azrail', 'orak', 'ecel'],
+    stems: ['azrail', 'ecel'],
+  },
+  {
+    motif: 'trident',
+    label: 'TRIDENT',
+    exact: ['trident', 'poseidon', 'neptune', 'üçdiş', 'mızrak'],
+    stems: ['mızra'],
+  },
+  {
+    motif: 'katana',
+    label: 'RONIN',
+    exact: ['katana', 'samurai', 'ronin', 'shogun', 'samuray', 'şogun'],
+    stems: ['samuray', 'katana'],
+  },
+  {
+    motif: 'shuriken',
+    label: 'NINJA',
+    exact: ['ninja', 'shuriken', 'shinobi', 'assassin', 'suikast', 'ninjalar'],
+    stems: ['suikast', 'ninja'],
+  },
+  {
+    motif: 'prism',
+    label: 'PRISM',
+    exact: ['prism', 'rainbow', 'spectrum', 'colors', 'colour', 'prizma', 'gökkuşağı', 'renkler'],
+    stems: ['prizma', 'gökkuşağ', 'renkl'],
+  },
+  {
+    motif: 'keyhole',
+    label: 'MYSTERY',
+    exact: ['keyhole', 'mystery', 'mysterious', 'hidden', 'enigma', 'gizem', 'gizli', 'esrar'],
+    stems: ['gizem', 'gizli', 'esrar'],
+  },
+  {
+    motif: 'fingerprint',
+    label: 'IDENTITY',
+    exact: ['fingerprint', 'identity', 'trace', 'unique', 'kimlik', 'izim', 'benlik'],
+    stems: ['kimliğ', 'kimlik', 'benliğ'],
+  },
+  {
+    motif: 'dna',
+    label: 'HELIX',
+    exact: ['dna', 'gene', 'genes', 'genetic', 'helix', 'genetik', 'kromozom'],
+    stems: ['genetik'],
+  },
+  {
+    motif: 'satellite',
+    label: 'ORBITAL',
+    exact: ['satellite', 'radar', 'signal', 'transmission', 'uydu', 'sinyal'],
+    stems: ['uydu', 'sinyal'],
+  },
+  {
+    motif: 'telescope',
+    label: 'DISTANT',
+    exact: ['telescope', 'distant', 'faraway', 'horizon', 'teleskop', 'uzaklar', 'mesafe'],
+    stems: ['teleskop', 'uzakl', 'mesafe'],
+  },
+  {
+    motif: 'maze',
+    label: 'LABYRINTH',
+    exact: ['labyrinth', 'deadend', 'tangled', 'çıkmaz', 'karmaşa', 'dolaşık'],
+    stems: ['çıkmaz', 'karmaşa'],
+  },
+  {
+    motif: 'bell',
+    label: 'TOLL',
+    exact: ['bell', 'bells', 'alarm', 'warning', 'siren', 'çan', 'uyarı'],
+    stems: ['çanl', 'siren', 'alarm', 'uyarı'],
+  },
+  {
+    motif: 'ticket',
+    label: 'PASS',
+    exact: ['ticket', 'tickets', 'concert', 'show', 'vip', 'bilet', 'konser', 'gösteri'],
+    stems: ['bilet', 'konser'],
+  },
+  {
+    motif: 'cassette',
+    label: 'REWIND',
+    exact: ['rewind', 'mixtape', 'walkman', 'nostalgia', 'nostalji', 'kasetler', 'geri'],
+    stems: ['nostalji', 'mixtape'],
+  },
+  {
+    motif: 'polaroid',
+    label: 'SNAPSHOT',
+    exact: ['polaroid', 'snapshot', 'portrait', 'album', 'portre', 'albüm', 'resim'],
+    stems: ['portre', 'albüm', 'resmi', 'resim'],
+  },
+  {
+    motif: 'stormcloud',
+    label: 'TEMPEST',
+    exact: ['tempest', 'monsoon', 'cloudburst', 'overcast', 'gökgürültüsü', 'kara bulut', 'sağanak'],
+    stems: ['bulutl'],
+  },
+  {
+    motif: 'desert',
+    label: 'MIRAGE',
+    exact: ['desert', 'dune', 'dunes', 'mirage', 'oasis', 'sahara', 'çöl', 'serap', 'vaha', 'kum'],
+    stems: ['çöll', 'çölde', 'serap', 'vaha'],
+  },
+  {
+    motif: 'chalice',
+    label: 'GRAIL',
+    exact: ['chalice', 'grail', 'goblet', 'elixir', 'toast', 'şerefe'],
+    stems: ['şerefe'],
+  },
+  {
+    motif: 'aura',
+    label: 'AURA',
+    exact: ['aura', 'vibe', 'vibes', 'chakra', 'ethereal', 'plasma', 'plazma', 'huzme'],
+    stems: ['plazma'],
+  },
+  {
+    motif: 'helm',
+    label: 'VOYAGE',
+    exact: ['captain', 'helm', 'voyage', 'pirate', 'crew', 'kaptan', 'dümen', 'korsan', 'tayfa'],
+    stems: ['kaptan', 'dümen', 'korsan', 'tayfa'],
+  },
+  {
+    motif: 'lotus',
+    label: 'SERENE',
+    exact: ['lotus', 'zen', 'bloom', 'calm', 'serene', 'nilüfer', 'sakin', 'dingin'],
+    stems: ['nilüfer', 'dingin', 'sakin'],
+  },
+  {
+    motif: 'comet-ring',
+    label: 'ECLIPSE',
+    exact: ['solstice', 'equinox', 'corona', 'tutulma', 'yörünge'],
+    stems: ['tutulma'],
+  },
+  {
+    motif: 'claw',
+    label: 'FERAL',
+    exact: ['claw', 'claws', 'scratch', 'feral', 'tırnak', 'pençeler', 'yırtıcı'],
+    stems: ['yırtıcı'],
+  },
+  {
+    motif: 'portal',
+    label: 'DIMENSION',
+    exact: ['portal', 'dimension', 'parallel', 'wormhole', 'boyut', 'paralel', 'geçit'],
+    stems: ['boyut', 'paralel'],
   },
 ];
 
@@ -1890,6 +2058,223 @@ export const SemanticIcon: React.FC<SemanticIconProps> = ({
         <svg {...common}>
           <line x1="8" y1="6" x2="8" y2="27" />
           <path d="M8 7C12 5.5 16 9.5 24 7.5V17.5C16 19.5 12 15.5 8 17" fill="currentColor" fillOpacity="0.22" />
+        </svg>
+      );
+
+    case 'scythe':
+      return (
+        <svg {...common}>
+          <line x1="9" y1="27" x2="21" y2="7" />
+          <path d="M21 7C15 6.5 9.5 9.5 7 14C11.5 12 16 11.5 19.5 12.5" fill="currentColor" fillOpacity="0.24" />
+        </svg>
+      );
+
+    case 'trident':
+      return (
+        <svg {...common}>
+          <line x1="16" y1="5" x2="16" y2="27" />
+          <path d="M9 8V13C9 16 12 17.5 16 17.5C20 17.5 23 16 23 13V8" />
+          <polyline points="14,7.5 16,5 18,7.5" />
+          <polyline points="7.5,10 9,7.5 10.5,10" />
+          <polyline points="21.5,10 23,7.5 24.5,10" />
+        </svg>
+      );
+
+    case 'katana':
+      return (
+        <svg {...common}>
+          <path d="M26 5C21 10 15 16 11 20L13 22C17 18 23 12 26 5Z" fill="currentColor" fillOpacity="0.26" />
+          <line x1="9.5" y1="18.5" x2="14.5" y2="23.5" />
+          <line x1="11.5" y1="21.5" x2="6" y2="27" />
+        </svg>
+      );
+
+    case 'shuriken':
+      return (
+        <svg {...common}>
+          <polygon points="16,4 19,13 28,16 19,19 16,28 13,19 4,16 13,13" fill="currentColor" fillOpacity="0.22" />
+          <circle cx="16" cy="16" r="2.3" />
+        </svg>
+      );
+
+    case 'prism':
+      return (
+        <svg {...common}>
+          <polygon points="16,6 27,25 5,25" fill="currentColor" fillOpacity="0.18" />
+          <line x1="3" y1="17" x2="11" y2="15" />
+          <line x1="21" y1="15" x2="29" y2="12" />
+          <line x1="22" y1="17.5" x2="29" y2="18.5" />
+        </svg>
+      );
+
+    case 'keyhole':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="12" r="4.5" fill="currentColor" fillOpacity="0.24" />
+          <path d="M13.5 15.8L11.5 26H20.5L18.5 15.8" fill="currentColor" fillOpacity="0.24" />
+        </svg>
+      );
+
+    case 'fingerprint':
+      return (
+        <svg {...common}>
+          <path d="M10 24C8.5 20 8.5 12 16 12C23.5 12 23.5 20 22 24" />
+          <path d="M13 25C12 21 12 15.5 16 15.5C20 15.5 20 21 19 25" />
+          <path d="M7.5 18C7 11.5 10.5 8 16 8C21.5 8 25 11.5 24.5 18" />
+          <line x1="16" y1="19" x2="16" y2="25.5" />
+        </svg>
+      );
+
+    case 'dna':
+      return (
+        <svg {...common}>
+          <path d="M10 5C10 12 22 12 22 19C22 23 19 26 16 27" />
+          <path d="M22 5C22 12 10 12 10 19C10 23 13 26 16 27" />
+          <line x1="11.5" y1="9" x2="20.5" y2="9" />
+          <line x1="11.5" y1="21" x2="20.5" y2="21" />
+        </svg>
+      );
+
+    case 'satellite':
+      return (
+        <svg {...common}>
+          <rect x="13" y="13" width="6" height="6" transform="rotate(45 16 16)" fill="currentColor" fillOpacity="0.24" />
+          <rect x="5" y="7" width="6" height="4" transform="rotate(45 8 9)" />
+          <rect x="21" y="21" width="6" height="4" transform="rotate(45 24 23)" />
+          <path d="M21 9C23.5 11.5 23.5 14 23.5 14" />
+        </svg>
+      );
+
+    case 'telescope':
+      return (
+        <svg {...common}>
+          <path d="M6 16L24 8L26.5 13.5L8.5 20.5L6 16Z" fill="currentColor" fillOpacity="0.2" />
+          <line x1="16" y1="17.5" x2="11" y2="27" />
+          <line x1="16" y1="17.5" x2="21" y2="27" />
+        </svg>
+      );
+
+    case 'maze':
+      return (
+        <svg {...common}>
+          <rect x="6" y="6" width="20" height="20" rx="1.5" />
+          <polyline points="6,13 13,13 13,10 21,10 21,21 11,21 11,17 17,17" />
+        </svg>
+      );
+
+    case 'bell':
+      return (
+        <svg {...common}>
+          <path d="M16 6C11.8 6 9 9.2 9 13.5V19L6.5 22H25.5L23 19V13.5C23 9.2 20.2 6 16 6Z" fill="currentColor" fillOpacity="0.2" />
+          <path d="M13.5 24.5C14.2 26 17.8 26 18.5 24.5" />
+        </svg>
+      );
+
+    case 'ticket':
+      return (
+        <svg {...common}>
+          <path d="M5 10H27V14C25.5 14 24.5 14.9 24.5 16C24.5 17.1 25.5 18 27 18V22H5V18C6.5 18 7.5 17.1 7.5 16C7.5 14.9 6.5 14 5 14V10Z" fill="currentColor" fillOpacity="0.18" />
+          <line x1="12" y1="10" x2="12" y2="22" strokeDasharray="2 2" />
+        </svg>
+      );
+
+    case 'cassette':
+      return (
+        <svg {...common}>
+          <rect x="4.5" y="9" width="23" height="15" rx="2" fill="currentColor" fillOpacity="0.16" />
+          <circle cx="11.5" cy="16.5" r="2.4" />
+          <circle cx="20.5" cy="16.5" r="2.4" />
+          <line x1="11.5" y1="14.1" x2="20.5" y2="14.1" />
+        </svg>
+      );
+
+    case 'polaroid':
+      return (
+        <svg {...common}>
+          <rect x="6.5" y="5.5" width="19" height="21" rx="1.5" fill="currentColor" fillOpacity="0.14" />
+          <rect x="9" y="8" width="14" height="12" fill="currentColor" fillOpacity="0.18" />
+        </svg>
+      );
+
+    case 'stormcloud':
+      return (
+        <svg {...common}>
+          <path d="M9 19H23C25.5 19 27 17.3 27 15C27 12.8 25.2 11 23 11C22.4 7.8 19.6 6 16.5 6C13 6 10.5 8.5 10.2 11.5C7.5 11.8 5.5 13.8 5.5 16.2C5.5 18 7 19 9 19Z" fill="currentColor" fillOpacity="0.2" />
+          <polyline points="17,19 14,24 17.5,24 15,28" />
+        </svg>
+      );
+
+    case 'desert':
+      return (
+        <svg {...common}>
+          <circle cx="22.5" cy="9.5" r="3" fill="currentColor" fillOpacity="0.26" />
+          <path d="M4 24C9 17 14 17 19 22C22 19 25 19 28 24H4Z" fill="currentColor" fillOpacity="0.22" />
+        </svg>
+      );
+
+    case 'chalice':
+      return (
+        <svg {...common}>
+          <path d="M9 6H23V11C23 15 20 18 16 18C12 18 9 15 9 11V6Z" fill="currentColor" fillOpacity="0.22" />
+          <line x1="16" y1="18" x2="16" y2="25.5" />
+          <line x1="11" y1="25.5" x2="21" y2="25.5" />
+        </svg>
+      );
+
+    case 'aura':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="16" r="4" fill="currentColor" fillOpacity="0.32" />
+          <circle cx="16" cy="16" r="8" strokeDasharray="3 4" />
+          <circle cx="16" cy="16" r="12" strokeOpacity="0.55" />
+        </svg>
+      );
+
+    case 'helm':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="16" r="7.5" />
+          <circle cx="16" cy="16" r="2.2" fill="currentColor" fillOpacity="0.28" />
+          <line x1="16" y1="5" x2="16" y2="27" />
+          <line x1="5" y1="16" x2="27" y2="16" />
+          <line x1="8.2" y1="8.2" x2="23.8" y2="23.8" />
+          <line x1="23.8" y1="8.2" x2="8.2" y2="23.8" />
+        </svg>
+      );
+
+    case 'lotus':
+      return (
+        <svg {...common}>
+          <path d="M16 7C19 11 19.5 16 16 21C12.5 16 13 11 16 7Z" fill="currentColor" fillOpacity="0.24" />
+          <path d="M16 21C11 20 7.5 16.5 7 12.5C10.5 13 13.5 15.5 16 21Z" fill="currentColor" fillOpacity="0.16" />
+          <path d="M16 21C21 20 24.5 16.5 25 12.5C21.5 13 18.5 15.5 16 21Z" fill="currentColor" fillOpacity="0.16" />
+          <line x1="7" y1="24" x2="25" y2="24" />
+        </svg>
+      );
+
+    case 'comet-ring':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="16" r="8.5" fill="currentColor" fillOpacity="0.22" />
+          <circle cx="19" cy="14" r="6.5" fill="#000000" stroke="none" fillOpacity="0.65" />
+          <circle cx="16" cy="16" r="11.5" strokeDasharray="2 5" strokeOpacity="0.6" />
+        </svg>
+      );
+
+    case 'claw':
+      return (
+        <svg {...common}>
+          <path d="M7 23C10 15 15 10 21 6" />
+          <path d="M11 26C14 18 19 13 25 9" />
+          <path d="M16 27C19 21 22 17 27 14" />
+        </svg>
+      );
+
+    case 'portal':
+      return (
+        <svg {...common}>
+          <ellipse cx="16" cy="16" rx="6" ry="11.5" fill="currentColor" fillOpacity="0.16" />
+          <ellipse cx="16" cy="16" rx="10" ry="11.5" strokeDasharray="3 4" strokeOpacity="0.65" />
         </svg>
       );
   }
