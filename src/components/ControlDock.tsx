@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   EyeOff,
   Maximize2,
   Minus,
@@ -94,6 +96,16 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<SearchLyricResult[]>([]);
   const [searchedOnce, setSearchedOnce] = useState(false);
+  const themeStripRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollThemes = (delta: number) => {
+    themeStripRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const handleThemeWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!themeStripRef.current || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    themeStripRef.current.scrollLeft += e.deltaY;
+  };
 
   const progressPct = track.durationMs > 0 ? Math.min(100, (progressMs / track.durationMs) * 100) : 0;
 
@@ -500,7 +512,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         </aside>
       )}
 
-      {/* Bottom floating dock: track info + transport + 6 theme pills */}
+      {/* Bottom floating dock: track info + transport + contained scrollable 14-mode rail */}
       <footer className={`lyra-dock ${uiTone} ${showChrome ? 'is-visible' : 'is-hidden'}`}>
         <div className="lyra-dock-top">
           <div className="lyra-track-mini">
@@ -529,7 +541,29 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             </button>
           </div>
 
-          <div className="lyra-theme-pills" role="tablist" aria-label="Kinetic Lyric Themes">
+          <div className="lyra-dock-mode-hint">
+            <span>{THEMES.find((t) => t.id === settings.theme)?.name ?? 'Mix Flow'}</span>
+            <small>{THEMES.length} modes</small>
+          </div>
+        </div>
+
+        <div className="lyra-theme-rail">
+          <button
+            type="button"
+            className="lyra-rail-nav"
+            onClick={() => scrollThemes(-220)}
+            aria-label="Scroll modes left"
+          >
+            <ChevronLeft size={14} />
+          </button>
+
+          <div
+            ref={themeStripRef}
+            className="lyra-theme-pills"
+            role="tablist"
+            aria-label="Kinetic Lyric Themes"
+            onWheel={handleThemeWheel}
+          >
             {THEMES.map((t) => (
               <button
                 key={t.id}
@@ -545,6 +579,15 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className="lyra-rail-nav"
+            onClick={() => scrollThemes(220)}
+            aria-label="Scroll modes right"
+          >
+            <ChevronRight size={14} />
+          </button>
         </div>
 
         {/* Sleek playback progress bar */}
