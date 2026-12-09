@@ -61,8 +61,7 @@ export const CanvasEffects: React.FC<CanvasEffectsProps> = ({
       ctx.clearRect(0, 0, w, h);
 
       if (!isLightTheme && (settings.grain || settings.theme === 'crt-spatial' || settings.theme === 'ghost-serif')) {
-        const isAmber = settings.theme === 'amber-hud';
-        const colorBase = isAmber ? '255, 200, 120' : '255, 255, 255';
+        const colorBase = '255, 255, 255';
         for (const p of particlesRef.current) {
           p.x = (p.x + p.vx + 1) % 1;
           p.y = (p.y + p.vy + 1) % 1;

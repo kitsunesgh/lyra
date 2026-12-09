@@ -33,20 +33,23 @@ import { GlowOverlayTheme } from './components/themes/GlowOverlayTheme';
 import { GhostSerifTheme } from './components/themes/GhostSerifTheme';
 import { WhiteStudioTheme } from './components/themes/WhiteStudioTheme';
 import { LuminanceRevealTheme } from './components/themes/LuminanceRevealTheme';
-import { AmberHudTheme } from './components/themes/AmberHudTheme';
+import { ObsidianTheme } from './components/themes/ObsidianTheme';
+import { KineticMixTheme } from './components/themes/KineticMixTheme';
 import { ControlDock } from './components/ControlDock';
 import { SpotifyModal } from './components/SpotifyModal';
 
-const SETTINGS_STORAGE_KEY = 'lyra_visual_settings_v1';
+const SETTINGS_STORAGE_KEY = 'lyra_visual_settings_v2';
+
+const VALID_THEME_IDS = new Set<ThemeId>(THEMES.map((t) => t.id));
 
 const DEFAULT_SETTINGS: VisualSettings = {
-  theme: 'amber-hud',
+  theme: 'kinetic-mix',
   aspect: 'full',
   scanlines: false,
   grain: true,
   chromatic: true,
   bloom: 1.05,
-  motionIntensity: 1.05,
+  motionIntensity: 1.08,
   wordIcons: true,
   ambientGlow: false,
   syncOffsetMs: 0,
@@ -58,7 +61,9 @@ function loadInitialSettings(): VisualSettings {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<VisualSettings>;
-    return { ...DEFAULT_SETTINGS, ...parsed, cleanMode: false };
+    const safeTheme =
+      parsed.theme && VALID_THEME_IDS.has(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme;
+    return { ...DEFAULT_SETTINGS, ...parsed, theme: safeTheme, cleanMode: false };
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -379,7 +384,7 @@ export const App: React.FC = () => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
-      if (e.key >= '1' && e.key <= '6') {
+      if (e.key >= '1' && e.key <= String(THEMES.length)) {
         const picked = THEMES[Number(e.key) - 1];
         if (picked) updateSettings({ theme: picked.id });
         return;
@@ -472,6 +477,8 @@ export const App: React.FC = () => {
     }
 
     switch (themeId) {
+      case 'kinetic-mix':
+        return <KineticMixTheme ctx={lyricCtx} />;
       case 'crt-spatial':
         return <CrtSpatialTheme ctx={lyricCtx} />;
       case 'glow-overlay':
@@ -482,8 +489,8 @@ export const App: React.FC = () => {
         return <WhiteStudioTheme ctx={lyricCtx} />;
       case 'luminance-reveal':
         return <LuminanceRevealTheme ctx={lyricCtx} />;
-      case 'amber-hud':
-        return <AmberHudTheme ctx={lyricCtx} />;
+      case 'obsidian-eclipse':
+        return <ObsidianTheme ctx={lyricCtx} />;
     }
   };
 

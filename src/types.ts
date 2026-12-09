@@ -1,10 +1,11 @@
 export type ThemeId =
+  | 'kinetic-mix'
   | 'crt-spatial'
   | 'glow-overlay'
   | 'ghost-serif'
   | 'white-studio'
   | 'luminance-reveal'
-  | 'amber-hud';
+  | 'obsidian-eclipse';
 
 export type AspectMode = 'full' | '16:9' | '4:3';
 
@@ -81,10 +82,19 @@ export interface ThemeMeta {
 
 export const THEMES: ThemeMeta[] = [
   {
+    id: 'kinetic-mix',
+    name: 'Kinetic Mix',
+    shortName: 'Mix Flow',
+    hotkey: '1',
+    tagline: 'Seamless motion-only blend of all modes with Steadicam & crossfade',
+    defaultAspect: '16:9',
+    accent: '#e2e8f0',
+  },
+  {
     id: 'crt-spatial',
     name: 'CRT Spatial',
     shortName: 'CRT 3D',
-    hotkey: '1',
+    hotkey: '2',
     tagline: '3D spatial word cluster, CRT scanlines & RGB fringing',
     defaultAspect: '16:9',
     accent: '#9ee8ff',
@@ -93,7 +103,7 @@ export const THEMES: ThemeMeta[] = [
     id: 'glow-overlay',
     name: 'Glow Overlay',
     shortName: 'Overlay',
-    hotkey: '2',
+    hotkey: '3',
     tagline: 'Pure black screen-blend geometric sans with bloom pop-in',
     defaultAspect: '16:9',
     accent: '#ffffff',
@@ -102,16 +112,16 @@ export const THEMES: ThemeMeta[] = [
     id: 'ghost-serif',
     name: 'Ghost Serif',
     shortName: 'Ghost',
-    hotkey: '3',
+    hotkey: '4',
     tagline: 'Distressed condensed serif over massive scaled echo',
     defaultAspect: '4:3',
-    accent: '#d4d4d8',
+    accent: '#a1a1aa',
   },
   {
     id: 'white-studio',
     name: 'White Studio',
     shortName: 'CD Studio',
-    hotkey: '4',
+    hotkey: '5',
     tagline: 'Inverted white canvas, spinning CD artwork & spectrum',
     defaultAspect: '4:3',
     accent: '#18181b',
@@ -121,19 +131,19 @@ export const THEMES: ThemeMeta[] = [
     id: 'luminance-reveal',
     name: 'Luminance',
     shortName: 'Reveal',
-    hotkey: '5',
+    hotkey: '6',
     tagline: 'Editorial serif with per-letter radiant cadence sweep',
     defaultAspect: '16:9',
     accent: '#f4f4f5',
   },
   {
-    id: 'amber-hud',
-    name: 'Amber HUD',
-    shortName: 'Amber',
-    hotkey: '6',
-    tagline: 'Warm gold bloom, concentric geometry & beat font swaps',
+    id: 'obsidian-eclipse',
+    name: 'Obsidian',
+    shortName: 'Obsidian',
+    hotkey: '7',
+    tagline: 'Dark platinum astrolabe HUD, beat font swaps & semantic emblems',
     defaultAspect: '4:3',
-    accent: '#ffb84d',
+    accent: '#cbd5e1',
   },
 ];
 

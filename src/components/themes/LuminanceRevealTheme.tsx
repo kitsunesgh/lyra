@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ActiveLyricContext } from '../../types';
-import { computeLineChoreography } from '../../lib/choreography';
+import { computeLineChoreography, smartUpper } from '../../lib/choreography';
 import { findLineMotifs } from '../../lib/semanticIcons';
 import { WordMotifBadge } from '../WordMotifBadge';
 
@@ -38,7 +38,7 @@ export const LuminanceRevealTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ct
   const wordMeta = useMemo(() => {
     let cursor = 0;
     return words.map((w, idx) => {
-      const upper = w.text.toUpperCase();
+      const upper = smartUpper(w.text, currentLine?.text);
       const chars = Array.from(upper);
       const startChar = cursor;
       cursor += chars.length + 1; // +1 for space

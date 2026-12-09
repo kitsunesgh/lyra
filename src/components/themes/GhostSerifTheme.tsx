@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ActiveLyricContext } from '../../types';
-import { computeLineChoreography, computeWordMotion } from '../../lib/choreography';
+import { computeLineChoreography, computeWordMotion, smartUpper } from '../../lib/choreography';
 import { findLineMotifs } from '../../lib/semanticIcons';
 import { WordMotifBadge } from '../WordMotifBadge';
 
@@ -14,7 +14,7 @@ export const GhostSerifTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
   const { currentLine, track, activeIndex, lineProgress, progressMs, beatEnergy, tempo, settings } = ctx;
   const bloom = settings.bloom;
   const words = currentLine?.words ?? [];
-  const fullText = (currentLine?.text ?? track.name).toUpperCase();
+  const fullText = smartUpper(currentLine?.text ?? track.name);
 
   const motifs = useMemo(() => findLineMotifs(words), [words]);
   const motifByWord = useMemo(() => {
@@ -108,7 +108,7 @@ export const GhostSerifTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
                   size={28}
                 />
               )}
-              {word.text.toUpperCase()}
+              {smartUpper(word.text, currentLine?.text)}
             </span>
           );
         })}

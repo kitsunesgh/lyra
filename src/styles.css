@@ -892,6 +892,353 @@ body,
   will-change: transform, opacity;
 }
 
+/* ==========================================================================
+   THEME 7: OBSIDIAN ECLIPSE (Dark Platinum Astrolabe & Semantic Emblems)
+   ========================================================================== */
+
+.theme-obsidian {
+  background: #000000;
+  padding: 0 10%;
+}
+
+.obsidian-eclipse-glow {
+  position: absolute;
+  width: 64%;
+  height: 64%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(226, 232, 240, 0.28) 0%,
+    rgba(148, 163, 184, 0.1) 44%,
+    transparent 74%
+  );
+  filter: blur(50px);
+  pointer-events: none;
+}
+
+.obsidian-geometry {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.obsidian-semantic-emblem {
+  position: absolute;
+  z-index: 2;
+  color: #e2e8f0;
+  filter: drop-shadow(0 0 26px rgba(226, 232, 240, 0.45));
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.obsidian-hud-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.7rem;
+  letter-spacing: 0.42em;
+  color: rgba(226, 232, 240, 0.65);
+  text-shadow: 0 0 14px rgba(226, 232, 240, 0.4);
+  white-space: nowrap;
+  max-width: 74%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 3;
+}
+
+.obsidian-hud-top {
+  top: 6%;
+}
+
+.obsidian-hud-bottom {
+  bottom: 7%;
+}
+
+.obsidian-ticks {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 3;
+}
+
+.obsidian-ticks-left {
+  left: 4.5%;
+  align-items: flex-start;
+}
+
+.obsidian-ticks-right {
+  right: 4.5%;
+  align-items: flex-end;
+}
+
+.obsidian-ticks span {
+  display: block;
+  width: 10px;
+  height: 1px;
+  background: rgba(226, 232, 240, 0.28);
+}
+
+.obsidian-ticks span.is-major {
+  width: 24px;
+  height: 1.5px;
+  background: rgba(248, 250, 252, 0.85);
+  box-shadow: 0 0 10px rgba(226, 232, 240, 0.7);
+}
+
+.obsidian-phrase {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.16em 0.3em;
+  text-align: center;
+  max-width: 88%;
+  color: #f8fafc;
+  will-change: transform, opacity, filter;
+}
+
+.obsidian-phrase.is-serif {
+  font-family: var(--font-editorial);
+  font-weight: 800;
+  font-size: clamp(2.3rem, 6vw, 5.5rem);
+  letter-spacing: 0.02em;
+  line-height: 1.06;
+}
+
+.obsidian-phrase.is-impact {
+  font-family: var(--font-impact);
+  font-weight: 400;
+  font-size: clamp(2.8rem, 7.2vw, 6.6rem);
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.obsidian-word {
+  position: relative;
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+.obsidian-word.is-hero {
+  font-size: 1.12em;
+}
+
+/* ==========================================================================
+   THEME 1: KINETIC MIX (Seamless Motion-Only Master Blend + Steadicam)
+   ========================================================================== */
+
+.theme-kinetic-mix {
+  background: #000000;
+}
+
+.mix-ambient-halo {
+  position: absolute;
+  width: 66%;
+  height: 54%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(241, 245, 249, 0.26) 0%,
+    rgba(148, 163, 184, 0.06) 52%,
+    transparent 76%
+  );
+  filter: blur(58px);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.mix-hairline-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mix-camera {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.mix-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8%;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+}
+
+.mix-style-luminance {
+  text-align: center;
+  max-width: 980px;
+  margin: 0 auto;
+  font-family: var(--font-editorial);
+  font-weight: 700;
+  font-size: clamp(2.1rem, 5.8vw, 5.2rem);
+  line-height: 1.24;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: center;
+}
+
+.mix-spatial-box {
+  position: relative;
+  width: 82%;
+  height: 68%;
+  transform-style: preserve-3d;
+}
+
+.mix-spatial-word {
+  position: absolute;
+  font-family: var(--font-serif-soft);
+  font-weight: 600;
+  font-size: clamp(2.3rem, 6vw, 5.5rem);
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: #ffffff;
+  white-space: nowrap;
+  will-change: transform, opacity, filter;
+}
+
+.mix-spatial-word.is-connector {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.mix-echo-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 4%;
+  font-family: var(--font-editorial);
+  font-weight: 800;
+  font-size: clamp(2.8rem, 7.6vw, 7.2rem);
+  letter-spacing: -0.03em;
+  line-height: 0.96;
+  color: #9ca3af;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.mix-word-flow {
+  position: relative;
+  z-index: 2;
+  max-width: 92%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.22em 0.34em;
+  text-align: center;
+  color: #ffffff;
+}
+
+.mix-word-flow.align-left {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.mix-word-flow.font-serif {
+  font-family: var(--font-editorial);
+  font-weight: 800;
+  font-size: clamp(2.2rem, 6vw, 5.5rem);
+  line-height: 1.08;
+}
+
+.mix-word-flow.font-serif.is-italic {
+  font-style: italic;
+}
+
+.mix-word-flow.font-sans {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(2rem, 5.2vw, 4.7rem);
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.mix-word {
+  position: relative;
+  display: inline-block;
+  color: #ffffff;
+  will-change: transform, opacity, filter;
+}
+
+.mix-word.is-hero {
+  font-size: 1.13em;
+}
+
+.mix-word.font-sans-bold {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: clamp(2.1rem, 5.8vw, 5.2rem);
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+
+.mix-word.font-impact {
+  font-family: var(--font-impact);
+  font-weight: 400;
+  font-size: clamp(2.7rem, 7vw, 6.4rem);
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.mix-style-overlay,
+.mix-style-impact {
+  gap: clamp(0.4rem, 1.3vw, 1.1rem);
+}
+
+.mix-studio-stack {
+  width: min(860px, 88%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.4rem;
+}
+
+.mix-mini-spectrum {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 26px;
+  width: 170px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.mix-mini-spectrum span {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 1px 1px 0 0;
+  transition: height 0.07s linear;
+}
+
 .amber-phrase.is-serif {
   font-family: var(--font-editorial);
   font-weight: 800;

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ActiveLyricContext } from '../../types';
-import { computeLineChoreography, easeOutQuint } from '../../lib/choreography';
+import { computeLineChoreography, easeOutQuint, smartLower } from '../../lib/choreography';
 import { findLineMotifs } from '../../lib/semanticIcons';
 import { WordMotifBadge } from '../WordMotifBadge';
 
@@ -181,7 +181,7 @@ export const CrtSpatialTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
               transform: `translate(-50%, -50%) translate3d(${(-lineProgress * 36).toFixed(1)}px, ${(lineProgress * 22).toFixed(1)}px, -135px) rotate(-6deg)`,
             }}
           >
-            {prevLine.words[prevLine.words.length - 1]?.text.toLowerCase()}
+            {smartLower(prevLine.words[prevLine.words.length - 1]?.text ?? '', prevLine.text)}
           </div>
         )}
 
@@ -235,7 +235,7 @@ export const CrtSpatialTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
                     size={26}
                   />
                 )}
-                {word.text.toLowerCase()}
+                {smartLower(word.text, currentLine?.text)}
               </span>
             );
           })}

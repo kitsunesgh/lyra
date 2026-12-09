@@ -80,6 +80,24 @@ function hashString(input: string): number {
   return Math.abs(h >>> 0);
 }
 
+/**
+ * Turkish-aware uppercase helper: uses tr-TR casing (i -> İ) when the line
+ * contains Turkish diacritics, otherwise standard English uppercase (i -> I).
+ */
+export function smartUpper(word: string, lineContext = word): string {
+  if (/[çğıİöşüÇĞÖŞÜ]/.test(lineContext)) {
+    return word.toLocaleUpperCase('tr-TR');
+  }
+  return word.toUpperCase();
+}
+
+export function smartLower(word: string, lineContext = word): string {
+  if (/[çğıİöşüÇĞÖŞÜ]/.test(lineContext)) {
+    return word.toLocaleLowerCase('tr-TR');
+  }
+  return word.toLowerCase();
+}
+
 /** Smooth cubic ease-out */
 export function easeOutCubic(t: number): number {
   const c = Math.max(0, Math.min(1, t));

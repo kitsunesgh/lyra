@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ActiveLyricContext, WordSegment } from '../../types';
-import { computeLineChoreography, computeWordMotion } from '../../lib/choreography';
+import { computeLineChoreography, computeWordMotion, smartUpper } from '../../lib/choreography';
 import { findLineMotifs } from '../../lib/semanticIcons';
 import { WordMotifBadge } from '../WordMotifBadge';
 
@@ -142,7 +142,7 @@ export const GlowOverlayTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx })
                         size={30}
                       />
                     )}
-                    {segment.text.toUpperCase()}
+                    {smartUpper(segment.text, currentLine?.text)}
                   </span>
                 );
               })}

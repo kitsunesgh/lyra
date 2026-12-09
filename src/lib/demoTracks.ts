@@ -35,28 +35,51 @@ const RAW_DEMOS: Array<{
   lrc: string;
 }> = [
   {
-    recommendedTheme: 'amber-hud',
+    recommendedTheme: 'kinetic-mix',
     track: {
       id: 'demo-headlock',
-      name: 'CROWN & HEADLOCK',
+      name: 'CROWN & ECLIPSE',
       artist: 'Aurelia 21',
-      album: 'Chronograph XII',
-      albumArt: makeVinylArt('#33200a', '#060402', '#ffb84d', 'CHRONO // XII'),
+      album: 'Obsidian XII',
+      albumArt: makeVinylArt('#272b36', '#050608', '#e2e8f0', 'ECLIPSE // XII'),
       durationMs: 36_000,
-      bpm: 134,
+      bpm: 132,
     },
     lrc: `[00:00.20]HEAVY IS THE KING WITH THE CROWN
 [00:03.00]WATCH MY EYES IN THE DARK
 [00:05.80]GLOCK ON MY SIDE NO FEAR
-[00:08.50]BAD BITCH DANCING IN THE FIRE
+[00:08.60]BAD BITCH DANCING IN THE FIRE
 [00:11.40]CLOCK NEVER STOPS AT MIDNIGHT
 [00:14.20]DIAMOND ICE COLD ON THE CHAIN
 [00:17.10]CAUGHT IN A HEADLOCK OF GOLD
 [00:20.00]LIGHTNING STRIKES WHEN WE WIN
 [00:22.80]BROKEN HEART TURNS INTO FLAME
-[00:25.80]GHOST IN THE SHADOW STILL REIGNS
+[00:25.80]WOLF IN THE SHADOW STILL REIGNS
 [00:28.90]SPREAD YOUR WINGS ABOVE THE STORM
-[00:32.20]KING OF THE NIGHT FOREVER`,
+[00:32.20]CHECKMATE FOREVER IN THE NIGHT`,
+  },
+  {
+    recommendedTheme: 'kinetic-mix',
+    track: {
+      id: 'demo-turkce-gece',
+      name: 'GECE VE KRAL',
+      artist: 'Kuzey 24',
+      album: 'Siyah Ayna',
+      albumArt: makeVinylArt('#1f232c', '#040507', '#cbd5e1', 'AYNA // 24'),
+      durationMs: 38_000,
+      bpm: 124,
+    },
+    lrc: `[00:00.20]Başında taçla yürür bu kralım
+[00:03.20]Gözlerin parlar gecelerin içinde
+[00:06.30]Belinde silahım sokaklar sessiz
+[00:09.40]Şeytan fısıldar alevlerin ortasında
+[00:12.60]Kırık kalbimi sarar soğuk yağmur
+[00:15.80]Elmas gibi parlar gökyüzünde yıldızlar
+[00:19.00]Kurt gibi yalnız yürürüm bu şehirde
+[00:22.20]Maskeler düşer aynada gerçek yüzler
+[00:25.40]Kanatlarım açılır fırtınanın üstünde
+[00:28.60]Satranç biter zafer bizimle kalır
+[00:31.80]Zaman durur sonsuzluk başlar yine`,
   },
   {
     recommendedTheme: 'crt-spatial',
