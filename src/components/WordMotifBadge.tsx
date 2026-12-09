@@ -13,8 +13,8 @@ interface WordMotifBadgeProps {
 }
 
 /**
- * Floating editorial vector icon perched smoothly above a semantically matched lyric word
- * (e.g., crown over "king", glock over "glock", horns over "bitch", flame over "fire").
+ * Bold, unmistakable floating editorial vector icon perched right above a matched
+ * lyric word with luminous halo disc, spring-pop arrival, and rhythmic beat swell.
  */
 export const WordMotifBadge: React.FC<WordMotifBadgeProps> = ({
   motif,
@@ -22,24 +22,29 @@ export const WordMotifBadge: React.FC<WordMotifBadgeProps> = ({
   beatEnergy,
   progressMs,
   tone = 'white',
-  size = 28,
+  size = 46,
 }) => {
-  const t = easeOutQuint(revealProgress);
-  const floatY = Math.sin(progressMs * 0.0045) * 3.2;
-  const tilt = Math.cos(progressMs * 0.0032) * 5;
-  const scale = 0.55 + t * 0.45 + beatEnergy * 0.1;
-  const riseY = (1 - t) * 14 + floatY;
+  const clamped = Math.max(0, Math.min(1, revealProgress));
+  const t = easeOutQuint(clamped);
+  // Subtle athletic spring overshoot on initial pop (0.35 -> 1.18 -> 1.0)
+  const popOvershoot = clamped < 0.4 ? Math.sin((clamped / 0.4) * Math.PI) * 0.22 : 0;
+  const floatY = Math.sin(progressMs * 0.0052) * 3.8;
+  const tilt = Math.cos(progressMs * 0.0036) * 5.5;
+  const scale = 0.42 + t * 0.58 + popOvershoot + beatEnergy * 0.14;
+  const riseY = (1 - t) * 20 + floatY;
+  const actualSize = Math.max(40, Math.round(size * 1.45));
 
   return (
     <span
       className={`lyra-word-motif tone-${tone}`}
       style={{
-        opacity: Math.max(0, Math.min(1, t * 1.15)),
+        opacity: Math.max(0, Math.min(1, t * 1.25)),
         transform: `translate(-50%, ${riseY.toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`,
       }}
       aria-hidden="true"
     >
-      <SemanticIcon motif={motif} size={size} />
+      <span className="lyra-motif-halo" />
+      <SemanticIcon motif={motif} size={actualSize} strokeWidth={1.9} />
     </span>
   );
 };

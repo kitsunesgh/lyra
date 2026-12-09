@@ -5,45 +5,91 @@ import {
   computeWordMotion,
   easeInOutSine,
   easeOutQuint,
-  smartLower,
   smartUpper,
 } from '../../lib/choreography';
-import { findLineMotifs } from '../../lib/semanticIcons';
+import { SemanticIcon, findLineMotifs } from '../../lib/semanticIcons';
 import { WordMotifBadge } from '../WordMotifBadge';
 
-type MotionStyle =
-  | 'spatial-orbit'
-  | 'luminance-sweep'
-  | 'overlay-pop'
-  | 'parallax-echo'
-  | 'studio-glide'
-  | 'impact-surge';
+type MixMotionLanguage =
+  | 'whip-slam-overlay'
+  | 'double-ghost-surge'
+  | 'zoom-tunnel-burst'
+  | 'hero-monolith'
+  | 'diagonal-laser-slash'
+  | 'kinetic-marquee-oppose'
+  | 'spotlight-rack-focus'
+  | 'horizon-mirror-split'
+  | 'whip-pan-carousel'
+  | 'impact-strobe-rails'
+  | 'luminance-flare'
+  | 'rgb-kinetic-split';
 
-const MOTION_STYLES: MotionStyle[] = [
-  'luminance-sweep',
-  'overlay-pop',
-  'spatial-orbit',
-  'parallax-echo',
-  'studio-glide',
-  'impact-surge',
+type TransitionVector =
+  | 'whip-left'
+  | 'whip-right'
+  | 'zoom-through'
+  | 'zoom-pull'
+  | 'crane-lift'
+  | 'roll-dissolve';
+
+const MOTION_LANGUAGES: MixMotionLanguage[] = [
+  'whip-slam-overlay',
+  'double-ghost-surge',
+  'hero-monolith',
+  'zoom-tunnel-burst',
+  'diagonal-laser-slash',
+  'kinetic-marquee-oppose',
+  'rgb-kinetic-split',
+  'spotlight-rack-focus',
+  'horizon-mirror-split',
+  'whip-pan-carousel',
+  'impact-strobe-rails',
+  'luminance-flare',
 ];
 
-function pickMotionStyle(activeIndex: number, line: LyricLine | null): MotionStyle {
-  const words = line?.words.length ?? 0;
-  let hash = Math.abs(activeIndex * 31 + words * 13);
-  const text = line?.text ?? '';
+const TRANSITION_VECTORS: TransitionVector[] = [
+  'whip-left',
+  'zoom-through',
+  'whip-right',
+  'crane-lift',
+  'zoom-pull',
+  'roll-dissolve',
+];
+
+function hashLine(index: number, text: string): number {
+  let h = (index + 7) * 2654435761;
   for (let i = 0; i < text.length; i++) {
-    hash = (hash * 33 + text.charCodeAt(i)) >>> 0;
+    h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   }
-  const idx = (hash + activeIndex) % MOTION_STYLES.length;
-  const prevIdx = ((hash + Math.max(0, activeIndex - 1)) % MOTION_STYLES.length);
-  return MOTION_STYLES[idx === prevIdx ? (idx + 1) % MOTION_STYLES.length : idx];
+  return Math.abs(h >>> 0);
+}
+
+function pickMotionLanguage(activeIndex: number, line: LyricLine | null): MixMotionLanguage {
+  const text = line?.text ?? '';
+  const wordCount = line?.words.length ?? 0;
+  const h = hashLine(activeIndex, text);
+
+  // Choose an energetic, layout-compatible subset so every line looks hand-choreographed
+  const pool: MixMotionLanguage[] =
+    wordCount <= 2
+      ? ['hero-monolith', 'double-ghost-surge', 'zoom-tunnel-burst', 'impact-strobe-rails', 'luminance-flare', 'rgb-kinetic-split']
+      : MOTION_LANGUAGES;
+
+  const idx = (h + activeIndex * 5) % pool.length;
+  const prevIdx = (hashLine(Math.max(0, activeIndex - 1), 'prev') + Math.max(0, activeIndex - 1) * 5) % pool.length;
+  return pool[idx === prevIdx ? (idx + 1) % pool.length : idx];
+}
+
+function pickTransitionVector(activeIndex: number, line: LyricLine | null): TransitionVector {
+  const h = hashLine(activeIndex + 19, line?.text ?? '');
+  return TRANSITION_VECTORS[(h + activeIndex) % TRANSITION_VECTORS.length];
 }
 
 interface OutgoingSnapshot {
   line: LyricLine;
   activeIndex: number;
-  style: MotionStyle;
+  language: MixMotionLanguage;
+  transition: TransitionVector;
   finalProgress: number;
   startedAt: number;
 }
@@ -51,40 +97,138 @@ interface OutgoingSnapshot {
 interface LayerProps {
   line: LyricLine;
   activeIndex: number;
-  style: MotionStyle;
+  language: MixMotionLanguage;
+  transition: TransitionVector;
   lineProgress: number;
   progressMs: number;
   beatEnergy: number;
-  spectrum: number[];
   tempo: TempoProfile;
   settings: VisualSettings;
   isOutgoing?: boolean;
-  fadeOpacity: number;
-  exitProgress?: number; // 0..1 while dissolving out
+  /** 0..1 for outgoing dissolve OR 0..1 for incoming arrival */
+  transProgress: number;
+}
+
+function computeTransitionTransform(
+  transition: TransitionVector,
+  isOutgoing: boolean,
+  transProgress: number,
+  amp: number,
+): { transform: string; blur: number; opacity: number } {
+  if (isOutgoing) {
+    const e = easeInOutSine(transProgress);
+    const opacity = Math.max(0, 1 - e * 1.15);
+    const blur = e * 15;
+    switch (transition) {
+      case 'whip-left':
+        return {
+          transform: `translate3d(${(-e * 240 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + e * 0.24).toFixed(3)})`,
+          blur: e * 18,
+          opacity,
+        };
+      case 'whip-right':
+        return {
+          transform: `translate3d(${(e * 240 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + e * 0.24).toFixed(3)})`,
+          blur: e * 18,
+          opacity,
+        };
+      case 'zoom-through':
+        return {
+          transform: `translate3d(0, 0, ${(e * 220 * amp).toFixed(1)}px) scale(${(1 + e * 0.45 * amp).toFixed(3)})`,
+          blur: e * 18,
+          opacity,
+        };
+      case 'zoom-pull':
+        return {
+          transform: `translate3d(0, 0, ${(-e * 180 * amp).toFixed(1)}px) scale(${(1 - e * 0.32 * amp).toFixed(3)})`,
+          blur: e * 14,
+          opacity,
+        };
+      case 'crane-lift':
+        return {
+          transform: `translate3d(0, ${(-e * 110 * amp).toFixed(1)}px, 0) scale(${(1 - e * 0.08).toFixed(3)})`,
+          blur,
+          opacity,
+        };
+      case 'roll-dissolve':
+        return {
+          transform: `translate3d(0, 0, ${(-e * 90).toFixed(1)}px) rotate(${(e * 9 * amp).toFixed(2)}deg) scale(${(1 - e * 0.14).toFixed(3)})`,
+          blur,
+          opacity,
+        };
+    }
+  } else {
+    // Incoming arrival (transProgress 0 -> 1)
+    const e = easeOutQuint(transProgress);
+    const rem = 1 - e;
+    const opacity = Math.max(0.05, Math.min(1, e * 1.25));
+    const blur = rem * 12;
+    switch (transition) {
+      case 'whip-left':
+        return {
+          transform: `translate3d(${(rem * 210 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + rem * 0.22).toFixed(3)})`,
+          blur: rem * 15,
+          opacity,
+        };
+      case 'whip-right':
+        return {
+          transform: `translate3d(${(-rem * 210 * amp).toFixed(1)}px, 0, 0) scaleX(${(1 + rem * 0.22).toFixed(3)})`,
+          blur: rem * 15,
+          opacity,
+        };
+      case 'zoom-through':
+        return {
+          transform: `translate3d(0, 0, ${(-rem * 240 * amp).toFixed(1)}px) scale(${(1 - rem * 0.34 * amp).toFixed(3)})`,
+          blur: rem * 14,
+          opacity,
+        };
+      case 'zoom-pull':
+        return {
+          transform: `translate3d(0, 0, ${(rem * 170 * amp).toFixed(1)}px) scale(${(1 + rem * 0.34 * amp).toFixed(3)})`,
+          blur: rem * 13,
+          opacity,
+        };
+      case 'crane-lift':
+        return {
+          transform: `translate3d(0, ${(rem * 105 * amp).toFixed(1)}px, 0)`,
+          blur,
+          opacity,
+        };
+      case 'roll-dissolve':
+        return {
+          transform: `rotate(${(-rem * 8 * amp).toFixed(2)}deg) scale(${(1 + rem * 0.14).toFixed(3)})`,
+          blur,
+          opacity,
+        };
+    }
+  }
 }
 
 const MixMotionLayer: React.FC<LayerProps> = ({
   line,
   activeIndex,
-  style,
+  language,
+  transition,
   lineProgress,
   progressMs,
   beatEnergy,
-  spectrum,
   tempo,
   settings,
   isOutgoing = false,
-  fadeOpacity,
-  exitProgress = 0,
+  transProgress,
 }) => {
   const bloom = settings.bloom;
+  const amp = settings.motionIntensity * tempo.driftScale;
   const words = line.words;
+
   const motifs = useMemo(() => findLineMotifs(words), [words]);
   const motifByWord = useMemo(() => {
     const map = new Map<number, (typeof motifs)[number]>();
     motifs.forEach((m) => map.set(m.wordIndex, m));
     return map;
   }, [motifs]);
+
+  const primaryMotif = settings.wordIcons ? motifs[0] : undefined;
 
   const choreo = computeLineChoreography(
     line,
@@ -94,24 +238,385 @@ const MixMotionLayer: React.FC<LayerProps> = ({
     beatEnergy,
     tempo,
     settings.motionIntensity,
-    motifs[0]?.wordIndex,
+    primaryMotif?.wordIndex,
   );
 
+  // Dynamic velocity-boosted RGB chromatic split on kicks & arrivals
+  const velocityBoost = isOutgoing ? transProgress * 2.5 : (1 - easeOutQuint(transProgress)) * 3.0;
+  const rgbShift = (1.9 + beatEnergy * 2.4 + velocityBoost) * bloom;
+
   const glowShadow = settings.chromatic
-    ? `${(-2.1 * bloom).toFixed(1)}px 0 ${(7 * bloom).toFixed(1)}px rgba(130, 225, 255, 0.45), ${(2.1 * bloom).toFixed(1)}px 0 ${(7 * bloom).toFixed(1)}px rgba(255, 130, 195, 0.4), 0 0 ${(20 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.88), 0 0 ${(52 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.34)`
-    : `0 0 ${(18 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.9), 0 0 ${(48 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.38)`;
+    ? `${(-rgbShift).toFixed(1)}px 0 ${(8 * bloom).toFixed(1)}px rgba(95, 228, 255, 0.56), ${rgbShift.toFixed(1)}px 0 ${(8 * bloom).toFixed(1)}px rgba(255, 80, 165, 0.5), 0 0 ${(22 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.94), 0 0 ${(58 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.42)`
+    : `0 0 ${(20 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.95), 0 0 ${(54 * bloom).toFixed(1)}px rgba(255, 255, 255, 0.44)`;
 
-  // Outgoing lines softly recede in depth + Gaussian blur; incoming lines glide forward into focus
-  const exitEase = easeInOutSine(exitProgress);
-  const exitBlur = isOutgoing ? exitEase * 13 : 0;
-  const exitZ = isOutgoing ? -exitEase * 110 : 0;
-  const exitY = isOutgoing ? -exitEase * 24 : 0;
-  const exitScale = isOutgoing ? 1 - exitEase * 0.08 : 1;
+  const tr = computeTransitionTransform(transition, isOutgoing, transProgress, amp);
 
-  const layerTransform = `translate3d(0, ${exitY.toFixed(1)}px, ${exitZ.toFixed(1)}px) scale(${exitScale.toFixed(3)})`;
+  const indexed = words.map((segment, index) => ({ segment, index }));
+  const splitRows = () => {
+    if (indexed.length <= 2) return [indexed];
+    if (indexed.length >= 6) {
+      const a = Math.ceil(indexed.length / 3);
+      const b = Math.ceil((indexed.length * 2) / 3);
+      return [indexed.slice(0, a), indexed.slice(a, b), indexed.slice(b)];
+    }
+    const mid = Math.ceil(indexed.length / 2);
+    return [indexed.slice(0, mid), indexed.slice(mid)];
+  };
 
-  // 1. LUMINANCE SWEEP MOTION (per-letter light wave across editorial serif)
-  if (style === 'luminance-sweep') {
+  // Large atmospheric semantic silhouette behind the active phrase when matched!
+  const renderBackdropEmblem = () =>
+    primaryMotif && !isOutgoing ? (
+      <div
+        className="mix-semantic-backdrop"
+        style={{
+          opacity: (0.14 + beatEnergy * 0.14) * tr.opacity,
+          transform: `scale(${(0.92 + beatEnergy * 0.16 + lineProgress * 0.1).toFixed(3)}) rotate(${(Math.sin(progressMs * 0.0022) * 7).toFixed(1)}deg)`,
+        }}
+        aria-hidden="true"
+      >
+        <SemanticIcon motif={primaryMotif.motif} size={250} strokeWidth={1.1} />
+      </div>
+    ) : null;
+
+  // 1. HERO MONOLITH — Small wide-tracked setup above + MASSIVE Impact Hero Word crowned by icon!
+  if (language === 'hero-monolith') {
+    const heroIdx = choreo.heroWordIndex;
+    const heroWord = words[heroIdx];
+    const leadWords = indexed.filter((x) => x.index !== heroIdx);
+    const heroReveal = easeOutQuint(Math.min(1, lineProgress / 0.24));
+    const heroMotif = settings.wordIcons ? motifByWord.get(heroIdx) : undefined;
+
+    return (
+      <div
+        className="mix-layer mix-lang-monolith"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+        }}
+      >
+        {renderBackdropEmblem()}
+        {leadWords.length > 0 && (
+          <div
+            className="mix-monolith-lead"
+            style={{
+              opacity: 0.72 * heroReveal,
+              letterSpacing: `${(0.28 + lineProgress * 0.14).toFixed(3)}em`,
+              transform: `translate3d(0, ${((1 - heroReveal) * -18).toFixed(1)}px, 0)`,
+            }}
+          >
+            {leadWords.map((x) => smartUpper(x.segment.text, line.text)).join(' ')}
+          </div>
+        )}
+        {heroWord && (
+          <div
+            className="mix-monolith-hero"
+            style={{
+              textShadow: glowShadow,
+              transform: `scale(${(1.36 - heroReveal * 0.36 + beatEnergy * 0.08 * amp).toFixed(3)})`,
+              filter: (1 - heroReveal) > 0.05 ? `blur(${((1 - heroReveal) * 14).toFixed(1)}px)` : 'none',
+            }}
+          >
+            {heroMotif && (
+              <WordMotifBadge
+                motif={heroMotif.motif}
+                revealProgress={lineProgress / 0.26}
+                beatEnergy={beatEnergy}
+                progressMs={progressMs}
+                tone="white"
+                size={46}
+              />
+            )}
+            {smartUpper(heroWord.text, line.text)}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 2. DOUBLE GHOST SURGE — Dual opposing-parallax giant echo layers behind distressed editorial serif!
+  if (language === 'double-ghost-surge') {
+    const fullUpper = smartUpper(line.text, line.text);
+    const drift = (lineProgress - 0.5) * 90 * amp;
+    return (
+      <div
+        className="mix-layer mix-lang-ghost"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className="mix-echo-bg is-far"
+          aria-hidden="true"
+          style={{
+            opacity: 0.07 + beatEnergy * 0.05,
+            transform: `translate3d(${(-drift * 1.4).toFixed(1)}px, ${(-14).toFixed(1)}px, -110px) scale(${(1.78 + lineProgress * 0.2).toFixed(3)})`,
+          }}
+        >
+          {fullUpper}
+        </div>
+        <div
+          className="mix-echo-bg is-mid"
+          aria-hidden="true"
+          style={{
+            opacity: 0.12 + beatEnergy * 0.06,
+            transform: `translate3d(${(drift * 0.9).toFixed(1)}px, ${(10).toFixed(1)}px, -55px) scale(${(1.38 + beatEnergy * 0.06).toFixed(3)})`,
+          }}
+        >
+          {fullUpper}
+        </div>
+        <div
+          className="mix-word-flow font-serif"
+          style={{
+            filter: 'url(#lyra-distress)',
+            letterSpacing: `${(choreo.trackingBoost * 0.9).toFixed(3)}em`,
+          }}
+        >
+          {words.map((w, idx) => {
+            const m = computeWordMotion(idx, words.length, w.startRatio, w.endRatio, w.isConnector, lineProgress, choreo, tempo, settings.motionIntensity);
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            const rawReveal = (lineProgress - w.startRatio * 0.65) / 0.16;
+            return (
+              <span
+                key={idx}
+                className={`mix-word ${m.isHero ? 'is-hero' : ''}`}
+                style={{
+                  opacity: m.opacity,
+                  textShadow: glowShadow,
+                  filter: m.blur > 0.25 ? `blur(${m.blur.toFixed(1)}px)` : 'none',
+                  transform: `translate3d(${m.xOffset.toFixed(1)}px, ${m.yOffset.toFixed(1)}px, ${m.zOffset.toFixed(1)}px) scale(${m.scale.toFixed(3)})`,
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawReveal} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 3. DIAGONAL LASER SLASH — Dramatic -10deg diagonal cascade sliced by a glowing light beam!
+  if (language === 'diagonal-laser-slash') {
+    const beamPos = -55 + easeOutQuint(Math.min(1, lineProgress * 1.4)) * 110;
+    return (
+      <div
+        className="mix-layer mix-lang-diagonal"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: `${tr.transform} rotate(-9.5deg)`,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className="mix-laser-beam"
+          style={{
+            opacity: 0.45 + beatEnergy * 0.45,
+            transform: `translate3d(${beamPos.toFixed(1)}%, 0, 0)`,
+          }}
+          aria-hidden="true"
+        />
+        <div className="mix-diagonal-stack">
+          {splitRows().map((row, rIdx) => {
+            const slide = (rIdx % 2 === 0 ? -1 : 1) * (1 - easeOutQuint(Math.min(1, lineProgress / 0.25))) * 150 * amp;
+            const drift = (rIdx % 2 === 0 ? 1 : -1) * lineProgress * 38 * amp;
+            return (
+              <div
+                key={rIdx}
+                className="overlay-row"
+                style={{
+                  transform: `translate3d(${(slide + drift + (rIdx - 0.5) * 44).toFixed(1)}px, 0, 0)`,
+                }}
+              >
+                {row.map(({ segment, index }) => {
+                  const rawRev = (lineProgress - segment.startRatio * 0.65) / 0.16;
+                  const rev = easeOutQuint(rawRev);
+                  const motifMatch = settings.wordIcons ? motifByWord.get(index) : undefined;
+                  return (
+                    <span
+                      key={index}
+                      className={`mix-word font-sans-bold ${index === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                      style={{
+                        opacity: 0.08 + rev * 0.92,
+                        textShadow: glowShadow,
+                        filter: (1 - rev) > 0.04 ? `blur(${((1 - rev) * 12).toFixed(1)}px)` : 'none',
+                        transform: `scale(${(1.25 - rev * 0.25).toFixed(3)})`,
+                      }}
+                    >
+                      {motifMatch && (
+                        <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={38} />
+                      )}
+                      {smartUpper(segment.text, line.text)}
+                    </span>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. ZOOM TUNNEL BURST — Words fly smoothly out of deep Z-space into crisp focus!
+  if (language === 'zoom-tunnel-burst') {
+    return (
+      <div
+        className="mix-layer mix-lang-tunnel"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div className="mix-word-flow font-sans-bold-flow">
+          {words.map((w, idx) => {
+            const rawRev = (lineProgress - w.startRatio * 0.72) / 0.22;
+            const rev = easeOutQuint(rawRev);
+            const zFly = -280 * (1 - rev) + (idx === choreo.heroWordIndex ? 36 : 0) + beatEnergy * 24;
+            const sc = 0.5 + rev * 0.52 + (idx === choreo.heroWordIndex ? 0.14 : 0);
+            const blur = (1 - rev) * 16;
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            return (
+              <span
+                key={idx}
+                className={`mix-word font-sans-bold ${idx === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                style={{
+                  opacity: Math.max(0.04, rev),
+                  textShadow: glowShadow,
+                  filter: blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : 'none',
+                  transform: `translate3d(0, 0, ${zFly.toFixed(1)}px) scale(${sc.toFixed(3)})`,
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 5. HORIZON MIRROR SPLIT — Razor horizon line + live inverted vertical glass reflection!
+  if (language === 'horizon-mirror-split') {
+    const reveal = easeOutQuint(Math.min(1, lineProgress / 0.22));
+    const fullUpper = smartUpper(line.text, line.text);
+    return (
+      <div
+        className="mix-layer mix-lang-horizon"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className="mix-word-flow font-serif"
+          style={{
+            transform: `translate3d(0, ${((1 - reveal) * 28).toFixed(1)}px, 0)`,
+            letterSpacing: `${(0.02 + lineProgress * 0.08 * amp).toFixed(3)}em`,
+          }}
+        >
+          {words.map((w, idx) => {
+            const rawRev = (lineProgress - w.startRatio * 0.65) / 0.18;
+            const rev = easeOutQuint(rawRev);
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            return (
+              <span
+                key={idx}
+                className={`mix-word ${idx === choreo.heroWordIndex ? 'is-hero' : ''}`}
+                style={{
+                  opacity: 0.1 + rev * 0.9,
+                  textShadow: glowShadow,
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+        <div className="mix-horizon-line" style={{ transform: `scaleX(${(0.3 + reveal * 0.7).toFixed(3)})` }} />
+        <div
+          className="mix-horizon-reflection"
+          aria-hidden="true"
+          style={{
+            opacity: 0.22 * reveal,
+            letterSpacing: `${(0.02 + lineProgress * 0.08 * amp).toFixed(3)}em`,
+            transform: `scaleY(-0.72) translate3d(0, ${((1 - reveal) * -22).toFixed(1)}px, 0)`,
+          }}
+        >
+          {fullUpper}
+        </div>
+      </div>
+    );
+  }
+
+  // 6. SPOTLIGHT RACK FOCUS — Camera magnetically pans to active word, sharpening it while others fall into bokeh!
+  if (language === 'spotlight-rack-focus') {
+    let activeWordIdx = 0;
+    words.forEach((w, idx) => {
+      if (lineProgress >= w.startRatio - 0.02) activeWordIdx = idx;
+    });
+    const normActive = words.length <= 1 ? 0 : (activeWordIdx / (words.length - 1)) * 2 - 1;
+    const rackPanX = -normActive * 62 * amp;
+
+    return (
+      <div
+        className="mix-layer mix-lang-rack"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: `${tr.transform} translate3d(${rackPanX.toFixed(1)}px, 0, 0)`,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div className="mix-word-flow font-sans-bold-flow">
+          {words.map((w, idx) => {
+            const dist = Math.abs(idx - activeWordIdx);
+            const isFocus = dist === 0;
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            const rawRev = (lineProgress - w.startRatio * 0.7) / 0.16;
+            return (
+              <span
+                key={idx}
+                className={`mix-word font-sans-bold ${isFocus ? 'is-hero' : ''}`}
+                style={{
+                  opacity: isFocus ? 1 : dist === 1 ? 0.42 : 0.18,
+                  filter: isFocus ? 'none' : `blur(${(dist * 3.8).toFixed(1)}px)`,
+                  textShadow: isFocus ? glowShadow : 'none',
+                  transform: `translate3d(0, ${(isFocus ? -4 : 4).toFixed(1)}px, ${(isFocus ? 52 : -30 * dist).toFixed(1)}px) scale(${(isFocus ? 1.24 + beatEnergy * 0.06 : 0.86).toFixed(3)})`,
+                  transition: 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, filter 0.22s ease',
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={42} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 7. LUMINANCE FLARE — High-contrast Bodoni serif with rapid radiant letter sweep + flare glint!
+  if (language === 'luminance-flare') {
     let cursor = 0;
     const wordMeta = words.map((w, idx) => {
       const upper = smartUpper(w.text, line.text);
@@ -121,18 +626,19 @@ const MixMotionLayer: React.FC<LayerProps> = ({
       return { idx, chars, startChar };
     });
     const totalChars = Math.max(1, cursor - 1);
-    const sweepPos = Math.min(1.08, lineProgress * 1.1) * totalChars;
+    const sweepPos = Math.min(1.08, lineProgress * 1.12) * totalChars;
 
     return (
       <div
         className="mix-layer mix-style-luminance"
         style={{
-          opacity: fadeOpacity,
-          filter: exitBlur > 0.2 ? `blur(${exitBlur.toFixed(1)}px)` : 'none',
-          transform: layerTransform,
-          letterSpacing: `${(0.015 + choreo.trackingBoost * 0.6).toFixed(3)}em`,
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+          letterSpacing: `${(0.02 + choreo.trackingBoost * 0.75).toFixed(3)}em`,
         }}
       >
+        {renderBackdropEmblem()}
         {wordMeta.map(({ idx, chars, startChar }) => {
           const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
           const wordSweep = (sweepPos - startChar + 0.5) / Math.max(1, chars.length);
@@ -140,27 +646,20 @@ const MixMotionLayer: React.FC<LayerProps> = ({
           return (
             <span key={idx} className="luminance-word-wrap">
               {motifMatch && (
-                <WordMotifBadge
-                  motif={motifMatch.motif}
-                  revealProgress={wordSweep}
-                  beatEnergy={beatEnergy}
-                  progressMs={progressMs}
-                  tone="white"
-                  size={28}
-                />
+                <WordMotifBadge motif={motifMatch.motif} revealProgress={wordSweep} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
               )}
               {chars.map((char, cIdx) => {
-                const lit = Math.max(0, Math.min(1, (sweepPos - (startChar + cIdx) + 0.5) / 1.7));
+                const lit = Math.max(0, Math.min(1, (sweepPos - (startChar + cIdx) + 0.5) / 1.55));
                 return (
                   <span
                     key={cIdx}
                     className="luminance-char"
                     style={{
-                      color: lit > 0.15 ? '#ffffff' : 'rgba(255,255,255,0.38)',
-                      opacity: 0.24 + lit * 0.76,
+                      color: lit > 0.15 ? '#ffffff' : 'rgba(255,255,255,0.34)',
+                      opacity: 0.22 + lit * 0.78,
                       textShadow:
                         lit > 0.08
-                          ? `0 0 ${(14 * bloom * lit).toFixed(1)}px rgba(255,255,255,${(lit * 0.9).toFixed(2)}), 0 0 ${(38 * bloom * lit).toFixed(1)}px rgba(255,255,255,${(lit * 0.42).toFixed(2)})`
+                          ? `0 0 ${(16 * bloom * lit).toFixed(1)}px rgba(255,255,255,${(lit * 0.94).toFixed(2)}), 0 0 ${(44 * bloom * lit).toFixed(1)}px rgba(255,255,255,${(lit * 0.46).toFixed(2)})`
                           : 'none',
                     }}
                   >
@@ -176,130 +675,57 @@ const MixMotionLayer: React.FC<LayerProps> = ({
     );
   }
 
-  // 2. SPATIAL ORBIT MOTION (3D scattered cluster with vertical connectors)
-  if (style === 'spatial-orbit') {
-    const count = words.length;
+  // 8. RGB KINETIC SPLIT — Beat-reactive cyan & magenta ghost copies whipping apart on kicks!
+  if (language === 'rgb-kinetic-split') {
+    const fullUpper = smartUpper(line.text, line.text);
+    const kickSplit = (4 + beatEnergy * 18) * amp;
+    const rev = easeOutQuint(Math.min(1, lineProgress / 0.18));
     return (
       <div
-        className="mix-layer mix-style-spatial"
+        className="mix-layer mix-lang-rgb"
         style={{
-          opacity: fadeOpacity,
-          filter: exitBlur > 0.2 ? `blur(${exitBlur.toFixed(1)}px)` : 'none',
-          transform: layerTransform,
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: `${tr.transform} scale(${(1.16 - rev * 0.16 + beatEnergy * 0.05).toFixed(3)})`,
         }}
       >
-        <div className="mix-spatial-box">
-          {words.map((w, i) => {
-            const norm = count <= 1 ? 0 : (i / (count - 1)) * 2 - 1;
-            const wave = Math.sin(choreo.seed * 0.17 + i * 2.1);
-            const wave2 = Math.cos(choreo.seed * 0.11 + i * 1.8);
-            const isVert = w.isConnector && count > 2 && (i + choreo.seed) % 2 === 0;
-            const isHero = i === choreo.heroWordIndex;
-            const rawReveal = (lineProgress - w.startRatio * 0.65) / 0.22;
-            const rev = easeOutQuint(rawReveal);
-            const motifMatch = settings.wordIcons ? motifByWord.get(i) : undefined;
-
-            const xPct = 50 + norm * 30 + wave * 4;
-            const yPct = 50 + (isVert ? -14 : wave2 * 16 + norm * 8);
-            const zPx = isHero ? 56 : wave * 28;
-            const sc = isVert ? 0.56 : isHero ? 1.28 : 0.9;
-            const rot = isVert ? -90 : wave * 4;
-            const blur = (1 - rev) * 8;
-
-            return (
-              <span
-                key={i}
-                className={`mix-spatial-word ${isVert ? 'is-connector' : ''}`}
-                style={{
-                  left: `${xPct}%`,
-                  top: `${yPct}%`,
-                  opacity: 0.12 + rev * 0.88,
-                  textShadow: glowShadow,
-                  filter: blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none',
-                  transform: `translate(-50%, -50%) translate3d(${(wave * 14 * lineProgress).toFixed(1)}px, ${((1 - rev) * 24 + wave2 * 10 * lineProgress).toFixed(1)}px, ${zPx.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${(sc * (0.85 + rev * 0.15)).toFixed(3)})`,
-                }}
-              >
-                {motifMatch && !isVert && (
-                  <WordMotifBadge
-                    motif={motifMatch.motif}
-                    revealProgress={rawReveal}
-                    beatEnergy={beatEnergy}
-                    progressMs={progressMs}
-                    tone="white"
-                    size={26}
-                  />
-                )}
-                {smartLower(w.text, line.text)}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // 3. PARALLAX ECHO MOTION (opposing giant echo behind serif kinetic words)
-  if (style === 'parallax-echo') {
-    const echoScale = 1.44 + lineProgress * 0.22 * settings.motionIntensity + beatEnergy * 0.03;
-    const echoDriftX = (0.5 - lineProgress) * 48 * settings.motionIntensity;
-
-    return (
-      <div
-        className="mix-layer mix-style-echo"
-        style={{
-          opacity: fadeOpacity,
-          filter: exitBlur > 0.2 ? `blur(${exitBlur.toFixed(1)}px)` : 'none',
-          transform: layerTransform,
-        }}
-      >
+        {renderBackdropEmblem()}
         <div
-          className="mix-echo-bg"
+          className="mix-rgb-echo is-cyan"
           aria-hidden="true"
           style={{
-            opacity: 0.09 + beatEnergy * 0.04,
-            transform: `translate3d(${echoDriftX.toFixed(1)}px, 0, -60px) scale(${echoScale.toFixed(3)})`,
+            opacity: 0.32 + beatEnergy * 0.25,
+            transform: `translate3d(${(-kickSplit).toFixed(1)}px, ${(-kickSplit * 0.2).toFixed(1)}px, 0)`,
           }}
         >
-          {smartUpper(line.text, line.text)}
+          {fullUpper}
         </div>
         <div
-          className={`mix-word-flow font-serif ${choreo.italicStyle ? 'is-italic' : ''}`}
-          style={{ letterSpacing: `${choreo.trackingBoost.toFixed(3)}em` }}
+          className="mix-rgb-echo is-magenta"
+          aria-hidden="true"
+          style={{
+            opacity: 0.28 + beatEnergy * 0.25,
+            transform: `translate3d(${kickSplit.toFixed(1)}px, ${(kickSplit * 0.2).toFixed(1)}px, 0)`,
+          }}
         >
+          {fullUpper}
+        </div>
+        <div className="mix-word-flow font-impact-flow">
           {words.map((w, idx) => {
-            const m = computeWordMotion(
-              idx,
-              words.length,
-              w.startRatio,
-              w.endRatio,
-              w.isConnector,
-              lineProgress,
-              choreo,
-              tempo,
-              settings.motionIntensity,
-            );
+            const rawRev = (lineProgress - w.startRatio * 0.6) / 0.15;
+            const wRev = easeOutQuint(rawRev);
             const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
-            const rawReveal = (lineProgress - w.startRatio * 0.72) / 0.2;
             return (
               <span
                 key={idx}
-                className={`mix-word ${m.isHero ? 'is-hero' : ''}`}
+                className={`mix-word font-impact ${idx === choreo.heroWordIndex ? 'is-hero' : ''}`}
                 style={{
-                  opacity: m.opacity,
+                  opacity: 0.12 + wRev * 0.88,
                   textShadow: glowShadow,
-                  filter: m.blur > 0.2 ? `blur(${m.blur.toFixed(1)}px)` : 'none',
-                  transform: `translate3d(${m.xOffset.toFixed(1)}px, ${m.yOffset.toFixed(1)}px, ${m.zOffset.toFixed(1)}px) rotate(${m.rotate.toFixed(1)}deg) scale(${m.scale.toFixed(3)})`,
                 }}
               >
                 {motifMatch && (
-                  <WordMotifBadge
-                    motif={motifMatch.motif}
-                    revealProgress={rawReveal}
-                    beatEnergy={beatEnergy}
-                    progressMs={progressMs}
-                    tone="white"
-                    size={28}
-                  />
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="cyan" size={42} />
                 )}
                 {smartUpper(w.text, line.text)}
               </span>
@@ -310,135 +736,68 @@ const MixMotionLayer: React.FC<LayerProps> = ({
     );
   }
 
-  // 4. STUDIO GLIDE MOTION (asymmetric tilted kinetic cadence + minimal live pulse bar)
-  if (style === 'studio-glide') {
-    return (
-      <div
-        className="mix-layer mix-style-studio"
-        style={{
-          opacity: fadeOpacity,
-          filter: exitBlur > 0.2 ? `blur(${exitBlur.toFixed(1)}px)` : 'none',
-          transform: `${layerTransform} rotate(-2.6deg)`,
-        }}
-      >
-        <div className="mix-studio-stack">
-          <div className="mix-word-flow font-sans align-left">
-            {words.map((w, idx) => {
-              const m = computeWordMotion(
-                idx,
-                words.length,
-                w.startRatio,
-                w.endRatio,
-                w.isConnector,
-                lineProgress,
-                choreo,
-                tempo,
-                settings.motionIntensity * 0.85,
-              );
-              const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
-              const rawReveal = (lineProgress - w.startRatio * 0.72) / 0.18;
-              return (
-                <span
-                  key={idx}
-                  className={`mix-word ${m.isHero ? 'is-hero' : ''}`}
-                  style={{
-                    opacity: m.opacity,
-                    textShadow: glowShadow,
-                    filter: m.blur > 0.25 ? `blur(${(m.blur * 0.75).toFixed(1)}px)` : 'none',
-                    transform: `translate3d(${(m.xOffset * 0.65).toFixed(1)}px, ${(m.yOffset * 0.7).toFixed(1)}px, 0) scale(${m.scale.toFixed(3)})`,
-                  }}
-                >
-                  {motifMatch && (
-                    <WordMotifBadge
-                      motif={motifMatch.motif}
-                      revealProgress={rawReveal}
-                      beatEnergy={beatEnergy}
-                      progressMs={progressMs}
-                      tone="white"
-                      size={26}
-                    />
-                  )}
-                  {w.text}
-                </span>
-              );
-            })}
-          </div>
-          <div className="mix-mini-spectrum" aria-hidden="true">
-            {spectrum.slice(0, 18).map((lvl, i) => (
-              <span key={i} style={{ height: `${Math.round(14 + lvl * 86)}%` }} />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 5. OVERLAY POP & 6. IMPACT SURGE MOTIONS (stacked opposing rows / condensed impact bloom)
-  const isImpact = style === 'impact-surge';
-  const indexed = words.map((segment, index) => ({ segment, index }));
-  const rows =
-    indexed.length <= 2
-      ? [indexed]
-      : indexed.length >= 6
-        ? [
-            indexed.slice(0, Math.ceil(indexed.length / 3)),
-            indexed.slice(Math.ceil(indexed.length / 3), Math.ceil((indexed.length * 2) / 3)),
-            indexed.slice(Math.ceil((indexed.length * 2) / 3)),
-          ]
-        : [indexed.slice(0, Math.ceil(indexed.length / 2)), indexed.slice(Math.ceil(indexed.length / 2))];
+  // 9..12: WHIP-SLAM OVERLAY, KINETIC MARQUEE OPPOSE, WHIP-PAN CAROUSEL, IMPACT STROBE RAILS
+  const isImpact = language === 'impact-strobe-rails';
+  const isMarquee = language === 'kinetic-marquee-oppose';
+  const isCarousel = language === 'whip-pan-carousel';
+  const rows = splitRows();
+  const arrival = easeOutQuint(Math.min(1, lineProgress / 0.2));
 
   return (
     <div
       className={`mix-layer ${isImpact ? 'mix-style-impact' : 'mix-style-overlay'}`}
       style={{
-        opacity: fadeOpacity,
-        filter: exitBlur > 0.2 ? `blur(${exitBlur.toFixed(1)}px)` : 'none',
-        transform: `${layerTransform} rotate(${isImpact ? 0 : -2.2}deg)`,
-        letterSpacing: `${(isImpact ? 0.03 + choreo.trackingBoost : choreo.trackingBoost * 0.6).toFixed(3)}em`,
+        opacity: tr.opacity,
+        filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+        transform: `${tr.transform} rotate(${isImpact ? 0 : isCarousel ? -1.4 : -3.2}deg) scaleX(${(isCarousel ? 1 + (1 - arrival) * 0.28 : 1).toFixed(3)})`,
+        letterSpacing: `${(isImpact ? 0.03 + lineProgress * 0.1 * amp : choreo.trackingBoost * 0.65).toFixed(3)}em`,
       }}
     >
+      {renderBackdropEmblem()}
+
+      {isImpact && <div className="mix-impact-rail is-top" style={{ transform: `scaleX(${(0.2 + arrival * 0.8).toFixed(3)})` }} />}
+
       {rows.map((row, rIdx) => {
-        const rowShift = (rIdx % 2 === 0 ? 1 : -1) * (lineProgress - 0.5) * 26 * settings.motionIntensity;
+        const dir = rIdx % 2 === 0 ? 1 : -1;
+        const marqueeSlide = isMarquee
+          ? dir * (-130 * (1 - arrival) + (lineProgress - 0.5) * 44) * amp
+          : dir * (lineProgress - 0.5) * 32 * amp;
+
         return (
           <div
             key={rIdx}
             className="overlay-row"
-            style={{ transform: `translate3d(${rowShift.toFixed(1)}px, 0, 0)` }}
+            style={{ transform: `translate3d(${marqueeSlide.toFixed(1)}px, 0, 0)` }}
           >
             {row.map(({ segment, index }) => {
-              const m = computeWordMotion(
-                index,
-                words.length,
-                segment.startRatio,
-                segment.endRatio,
-                segment.isConnector,
-                lineProgress,
-                choreo,
-                tempo,
-                settings.motionIntensity,
-              );
+              const rawRev = (lineProgress - segment.startRatio * 0.68) / 0.16;
+              const rev = easeOutQuint(rawRev);
+              const popScale =
+                language === 'whip-slam-overlay'
+                  ? 1.62 - rev * 0.62 + beatEnergy * 0.05
+                  : 1.24 - rev * 0.24 + beatEnergy * 0.04;
+              const blur = (1 - rev) * 14;
               const motifMatch = settings.wordIcons ? motifByWord.get(index) : undefined;
-              const rawReveal = (lineProgress - segment.startRatio * 0.72) / 0.18;
 
               return (
                 <span
                   key={index}
-                  className={`mix-word ${isImpact ? 'font-impact' : 'font-sans-bold'} ${m.isHero ? 'is-hero' : ''}`}
+                  className={`mix-word ${isImpact ? 'font-impact' : 'font-sans-bold'} ${index === choreo.heroWordIndex ? 'is-hero' : ''}`}
                   style={{
-                    opacity: m.opacity,
+                    opacity: rawRev <= 0.01 ? 0 : Math.min(1, rev * 1.35),
                     textShadow: glowShadow,
-                    filter: m.blur > 0.2 ? `blur(${m.blur.toFixed(1)}px)` : 'none',
-                    transform: `translate3d(${m.xOffset.toFixed(1)}px, ${m.yOffset.toFixed(1)}px, ${m.zOffset.toFixed(1)}px) rotate(${m.rotate.toFixed(1)}deg) scale(${m.scale.toFixed(3)})`,
+                    filter: blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : 'none',
+                    transform: `translate3d(0, ${((1 - rev) * 32).toFixed(1)}px, ${(index === choreo.heroWordIndex ? 30 : 0)}px) scale(${popScale.toFixed(3)})`,
                   }}
                 >
                   {motifMatch && (
                     <WordMotifBadge
                       motif={motifMatch.motif}
-                      revealProgress={rawReveal}
+                      revealProgress={rawRev}
                       beatEnergy={beatEnergy}
                       progressMs={progressMs}
                       tone="white"
-                      size={isImpact ? 32 : 28}
+                      size={isImpact ? 44 : 40}
                     />
                   )}
                   {smartUpper(segment.text, line.text)}
@@ -448,56 +807,67 @@ const MixMotionLayer: React.FC<LayerProps> = ({
           </div>
         );
       })}
+
+      {isImpact && <div className="mix-impact-rail is-bottom" style={{ transform: `scaleX(${(0.2 + arrival * 0.8).toFixed(3)})` }} />}
     </div>
   );
 };
 
 /**
- * KINETIC MIX — Master Seamless Motion-Only Mode:
- * Keeps a single unified dark editorial canvas (zero abrupt theme/color flashes)
- * while blending all 6 motion-animation languages seamlessly using:
- *  1) A continuously damped Steadicam camera that NEVER snaps across line boundaries
- *  2) A dual-layer overlapping crossfade buffer so the previous line glides out
- *     into soft depth-of-field blur as the next line flows into sharp focus.
+ * KINETIC MIX (MIX FLOW) — High-Energy, 12-Language Motion-Only Master Mode:
+ * Unified dark cinema canvas with 12 distinct After Effects motion choreographies,
+ * 6 velocity-driven whip/zoom/roll crossfade transitions, continuously damped Steadicam
+ * gimbal camera, beat-coupled chromatic surges, and bold dual-layer semantic icons.
  */
 export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) => {
-  const { currentLine, activeIndex, lineProgress, progressMs, beatEnergy, spectrum, tempo, settings } = ctx;
+  const { currentLine, activeIndex, lineProgress, progressMs, beatEnergy, tempo, settings } = ctx;
 
-  // Track line transitions synchronously during render so outgoing crossfade starts on the exact frame
+  const currentLang = useMemo(() => pickMotionLanguage(activeIndex, currentLine), [activeIndex, currentLine]);
+  const currentTrans = useMemo(() => pickTransitionVector(activeIndex, currentLine), [activeIndex, currentLine]);
+
   const prevStateRef = useRef<{
     line: LyricLine | null;
     activeIndex: number;
-    style: MotionStyle;
+    language: MixMotionLanguage;
+    transition: TransitionVector;
     progress: number;
+    enteredAt: number;
   }>({
     line: currentLine,
     activeIndex,
-    style: pickMotionStyle(activeIndex, currentLine),
+    language: currentLang,
+    transition: currentTrans,
     progress: lineProgress,
+    enteredAt: performance.now(),
   });
 
   const outgoingRef = useRef<OutgoingSnapshot | null>(null);
-  const currentStyle = useMemo(() => pickMotionStyle(activeIndex, currentLine), [activeIndex, currentLine]);
+  const now = performance.now();
 
   if (currentLine && prevStateRef.current.line && currentLine.id !== prevStateRef.current.line.id) {
     outgoingRef.current = {
       line: prevStateRef.current.line,
       activeIndex: prevStateRef.current.activeIndex,
-      style: prevStateRef.current.style,
+      language: prevStateRef.current.language,
+      transition: currentTrans,
       finalProgress: prevStateRef.current.progress,
-      startedAt: performance.now(),
+      startedAt: now,
     };
+    prevStateRef.current.enteredAt = now;
   }
+
   prevStateRef.current = {
     line: currentLine,
     activeIndex,
-    style: currentStyle,
+    language: currentLang,
+    transition: currentTrans,
     progress: lineProgress,
+    enteredAt: prevStateRef.current.enteredAt,
   };
 
-  // Tempo-scaled crossfade window (520ms on hype, 720ms groove, 920ms slow)
-  const crossfadeMs = tempo.vibe === 'hype' ? 520 : tempo.vibe === 'slow' ? 920 : 720;
-  const now = performance.now();
+  // Tempo-scaled transition speed: brisk & electric on HYPE (380ms), silky on SLOW (760ms)
+  const crossfadeMs = tempo.vibe === 'hype' ? 380 : tempo.vibe === 'slow' ? 760 : 540;
+
   let activeOutgoing: { snap: OutgoingSnapshot; exitProgress: number } | null = null;
   if (outgoingRef.current) {
     const elapsed = now - outgoingRef.current.startedAt;
@@ -511,7 +881,12 @@ export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
     }
   }
 
-  // Compute target camera trajectory & continuously damp it like a Steadicam gimbal!
+  const incomingTransProgress = Math.max(
+    0,
+    Math.min(1, (now - prevStateRef.current.enteredAt) / (crossfadeMs * 1.15)),
+  );
+
+  // Continuously damped Steadicam camera (higher agility on fast tracks, zero hard snaps)
   const targetChoreo = computeLineChoreography(
     currentLine,
     activeIndex,
@@ -519,7 +894,7 @@ export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
     progressMs,
     beatEnergy,
     tempo,
-    settings.motionIntensity,
+    settings.motionIntensity * (tempo.vibe === 'hype' ? 1.28 : 1.08),
   );
 
   const camRef = useRef({
@@ -530,92 +905,103 @@ export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
     ry: 0,
     rz: 0,
     scale: 1,
-    lastTs: performance.now(),
+    lastTs: now,
   });
 
   const dtSec = Math.min(0.05, Math.max(0.004, (now - camRef.current.lastTs) / 1000));
   camRef.current.lastTs = now;
-  // Exponential frame-rate-independent smoothing factor (silky & responsive to tempo)
-  const smoothRate = 5.2 * tempo.motionSpeed;
+  const smoothRate = (tempo.vibe === 'hype' ? 8.2 : tempo.vibe === 'slow' ? 4.4 : 6.2);
   const alpha = 1 - Math.exp(-smoothRate * dtSec);
 
   const tgt = targetChoreo.cameraTransform;
   camRef.current.tx += (tgt.tx - camRef.current.tx) * alpha;
   camRef.current.ty += (tgt.ty - camRef.current.ty) * alpha;
   camRef.current.tz += (tgt.tz - camRef.current.tz) * alpha;
-  camRef.current.rx += (tgt.rx * 0.72 - camRef.current.rx) * alpha;
-  camRef.current.ry += (tgt.ry * 0.72 - camRef.current.ry) * alpha;
-  camRef.current.rz += (tgt.rz * 0.78 - camRef.current.rz) * alpha;
+  camRef.current.rx += (tgt.rx * 0.85 - camRef.current.rx) * alpha;
+  camRef.current.ry += (tgt.ry * 0.85 - camRef.current.ry) * alpha;
+  camRef.current.rz += (tgt.rz * 0.9 - camRef.current.rz) * alpha;
   camRef.current.scale += (tgt.scale - camRef.current.scale) * alpha;
 
   const cam = camRef.current;
-  const enterFade = easeOutQuint(Math.min(1, lineProgress / Math.max(0.11, tempo.attackWindow * 0.75)));
+
+  const activeMotif = useMemo(() => {
+    if (!settings.wordIcons || !currentLine) return null;
+    return findLineMotifs(currentLine.words)[0] ?? null;
+  }, [currentLine, settings.wordIcons]);
 
   return (
     <div className="theme-stage theme-kinetic-mix">
-      {/* Unified serene volumetric halo (constant dark canvas, never flashes) */}
+      {/* Volumetric cinema halo reacting strongly to kicks */}
       <div
         className="mix-ambient-halo"
         style={{
-          opacity: 0.16 * settings.bloom + beatEnergy * 0.12,
-          transform: `translate3d(${(cam.tx * 0.35).toFixed(1)}px, ${(cam.ty * 0.35).toFixed(1)}px, 0) scale(${(0.92 + beatEnergy * 0.15).toFixed(3)})`,
+          opacity: 0.18 * settings.bloom + beatEnergy * 0.18,
+          transform: `translate3d(${(cam.tx * 0.35).toFixed(1)}px, ${(cam.ty * 0.35).toFixed(1)}px, 0) scale(${(0.92 + beatEnergy * 0.22).toFixed(3)})`,
         }}
       />
 
-      {/* Ultra-subtle orbiting minimal guide crosshair that breathes gently with the song */}
+      {/* Dynamic radial crosshair & speed pulse ring */}
       <svg className="mix-hairline-bg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <g
-          transform={`translate(${(600 + cam.tx * 0.25).toFixed(1)} ${(337 + cam.ty * 0.25).toFixed(1)}) rotate(${((progressMs / 1000) * 3.2 * tempo.motionSpeed).toFixed(2)}) scale(${(1 + beatEnergy * 0.03).toFixed(3)})`}
-          stroke="rgba(255, 255, 255, 0.07)"
+          transform={`translate(${(600 + cam.tx * 0.28).toFixed(1)} ${(337 + cam.ty * 0.28).toFixed(1)}) rotate(${((progressMs / 1000) * 5.2 * tempo.motionSpeed).toFixed(2)}) scale(${(1 + beatEnergy * 0.055).toFixed(3)})`}
+          stroke="rgba(255, 255, 255, 0.085)"
           fill="none"
-          strokeWidth="0.9"
+          strokeWidth="0.95"
         >
-          <circle r="215" strokeDasharray="3 10" />
-          <line x1="-320" y1="0" x2="320" y2="0" strokeOpacity="0.45" />
-          <line x1="0" y1="-260" x2="0" y2="260" strokeOpacity="0.45" />
+          <circle r="228" strokeDasharray="3 10" />
+          <circle r="165" strokeOpacity="0.45" />
+          <line x1="-340" y1="0" x2="340" y2="0" strokeOpacity="0.45" />
+          <line x1="0" y1="-275" x2="0" y2="275" strokeOpacity="0.45" />
         </g>
       </svg>
+
+      {/* Subtle top-left semantic motif & motion tag */}
+      {activeMotif && (
+        <div className="mix-motif-pill" aria-hidden="true">
+          <SemanticIcon motif={activeMotif.motif} size={15} strokeWidth={1.8} />
+          <span>{activeMotif.label}</span>
+        </div>
+      )}
 
       {/* Continuously damped 3D Steadicam Stage */}
       <div
         className="mix-camera"
         style={{
-          transform: `perspective(1000px) translate3d(${cam.tx.toFixed(1)}px, ${cam.ty.toFixed(1)}px, ${cam.tz.toFixed(1)}px) rotateX(${cam.rx.toFixed(2)}deg) rotateY(${cam.ry.toFixed(2)}deg) rotateZ(${cam.rz.toFixed(2)}deg) scale(${cam.scale.toFixed(3)})`,
+          transform: `perspective(960px) translate3d(${cam.tx.toFixed(1)}px, ${cam.ty.toFixed(1)}px, ${cam.tz.toFixed(1)}px) rotateX(${cam.rx.toFixed(2)}deg) rotateY(${cam.ry.toFixed(2)}deg) rotateZ(${cam.rz.toFixed(2)}deg) scale(${cam.scale.toFixed(3)})`,
         }}
       >
-        {/* Outgoing line dissolving smoothly into soft depth blur */}
+        {/* Outgoing line whipping/zooming smoothly out */}
         {activeOutgoing && (
           <MixMotionLayer
             key={`out-${activeOutgoing.snap.line.id}`}
             line={activeOutgoing.snap.line}
             activeIndex={activeOutgoing.snap.activeIndex}
-            style={activeOutgoing.snap.style}
-            lineProgress={Math.min(1, activeOutgoing.snap.finalProgress + activeOutgoing.exitProgress * 0.12)}
+            language={activeOutgoing.snap.language}
+            transition={activeOutgoing.snap.transition}
+            lineProgress={Math.min(1, activeOutgoing.snap.finalProgress + activeOutgoing.exitProgress * 0.14)}
             progressMs={progressMs}
             beatEnergy={beatEnergy}
-            spectrum={spectrum}
             tempo={tempo}
             settings={settings}
             isOutgoing
-            fadeOpacity={1 - easeInOutSine(activeOutgoing.exitProgress)}
-            exitProgress={activeOutgoing.exitProgress}
+            transProgress={activeOutgoing.exitProgress}
           />
         )}
 
-        {/* Active incoming line flowing seamlessly into focus */}
+        {/* Active incoming line arriving with matched momentum */}
         {currentLine && (
           <MixMotionLayer
             key={`in-${currentLine.id}`}
             line={currentLine}
             activeIndex={activeIndex}
-            style={currentStyle}
+            language={currentLang}
+            transition={currentTrans}
             lineProgress={lineProgress}
             progressMs={progressMs}
             beatEnergy={beatEnergy}
-            spectrum={spectrum}
             tempo={tempo}
             settings={settings}
-            fadeOpacity={Math.max(0.15, enterFade)}
+            transProgress={Math.max(incomingTransProgress, lineProgress * 2.4)}
           />
         )}
       </div>
