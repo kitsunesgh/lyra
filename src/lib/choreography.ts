@@ -36,7 +36,15 @@ export type CameraTrajectory =
   | 'dutch-drift-left'
   | 'dutch-drift-right'
   | 'orbit-arc-over'
-  | 'anamorphic-glide';
+  | 'anamorphic-glide'
+  | 'cathedral-wide-pull'
+  | 'low-angle-heroic'
+  | 'high-angle-survey'
+  | 'vertigo-counter-zoom'
+  | 'telephoto-distant-drift'
+  | 'horizon-skim-low'
+  | 'satellite-wide-orbit'
+  | 'monolith-tilt-up';
 
 export interface LineChoreography {
   seed: number;
@@ -98,6 +106,14 @@ const CAMERA_POOL: CameraTrajectory[] = [
   'dutch-drift-right',
   'orbit-arc-over',
   'anamorphic-glide',
+  'cathedral-wide-pull',
+  'low-angle-heroic',
+  'high-angle-survey',
+  'vertigo-counter-zoom',
+  'telephoto-distant-drift',
+  'horizon-skim-low',
+  'satellite-wide-orbit',
+  'monolith-tilt-up',
 ];
 
 function hashString(input: string): number {
@@ -327,6 +343,46 @@ export function computeLineChoreography(
       tx += (-38 + smoothP * 76) * amp;
       scale += (0.04 + Math.sin(smoothP * Math.PI) * 0.06) * amp;
       ry += (7 - smoothP * 14) * amp;
+      break;
+    case 'cathedral-wide-pull':
+      scale += (-0.14 - smoothP * 0.08) * amp;
+      tz += (-85 - smoothP * 90) * amp;
+      rx += (8 - smoothP * 4) * amp;
+      break;
+    case 'low-angle-heroic':
+      ty += (18 - smoothP * 24) * amp;
+      rx += (12 - smoothP * 6) * amp;
+      scale += (0.04 + smoothP * 0.09) * amp;
+      break;
+    case 'high-angle-survey':
+      ty += (-22 + smoothP * 30) * amp;
+      rx += (-13 + smoothP * 7) * amp;
+      tz += (-45 + smoothP * 35) * amp;
+      break;
+    case 'vertigo-counter-zoom':
+      tz += (-90 + smoothP * 180) * amp;
+      scale += (0.09 - smoothP * 0.16) * amp;
+      break;
+    case 'telephoto-distant-drift':
+      scale += (-0.16 + smoothP * 0.06) * amp;
+      tz += (-110 + smoothP * 40) * amp;
+      tx += (-22 + smoothP * 44) * amp;
+      break;
+    case 'horizon-skim-low':
+      ty += (24 - smoothP * 12) * amp;
+      tx += (-42 + smoothP * 84) * amp;
+      rx += (7 * amp);
+      break;
+    case 'satellite-wide-orbit':
+      scale += (-0.12 + Math.sin(smoothP * Math.PI) * 0.05) * amp;
+      ry += (-14 + smoothP * 28) * amp;
+      rz += (-4 + smoothP * 8) * amp;
+      tz += (-70 * amp);
+      break;
+    case 'monolith-tilt-up':
+      ty += (32 - smoothP * 64) * amp;
+      rx += (14 - smoothP * 18) * amp;
+      scale += (-0.08 + smoothP * 0.12) * amp;
       break;
   }
 

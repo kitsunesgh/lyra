@@ -17,12 +17,14 @@ import {
 } from 'lucide-react';
 import {
   AspectMode,
+  CameraLens,
   LyricStatus,
   PlaybackSource,
   THEMES,
   TempoProfile,
   ThemeId,
   TrackInfo,
+  TransitionPace,
   VisualSettings,
 } from '../types';
 import { DEMO_TRACKS } from '../lib/demoTracks';
@@ -295,6 +297,45 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           </div>
 
           <div className="lyra-control-block">
+            <label>Camera Lens / Distance</label>
+            <div className="lyra-segmented is-4">
+              {([
+                { id: 'close', label: 'Close' },
+                { id: 'standard', label: '50mm' },
+                { id: 'wide', label: 'Wide' },
+                { id: 'distant', label: 'Distant' },
+              ] as Array<{ id: CameraLens; label: string }>).map((lens) => (
+                <button
+                  key={lens.id}
+                  className={settings.cameraLens === lens.id ? 'is-active' : ''}
+                  onClick={() => onUpdateSettings({ cameraLens: lens.id })}
+                >
+                  {lens.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="lyra-control-block">
+            <label>Transition Pace</label>
+            <div className="lyra-segmented">
+              {([
+                { id: 'dreamy', label: 'Dreamy' },
+                { id: 'balanced', label: 'Balanced' },
+                { id: 'snappy', label: 'Snappy' },
+              ] as Array<{ id: TransitionPace; label: string }>).map((pace) => (
+                <button
+                  key={pace.id}
+                  className={settings.transitionPace === pace.id ? 'is-active' : ''}
+                  onClick={() => onUpdateSettings({ transitionPace: pace.id })}
+                >
+                  {pace.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="lyra-control-block">
             <div className="lyra-label-row">
               <label>Lyric Sync Offset ([ / ])</label>
               <span className="lyra-mono">
@@ -338,6 +379,22 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
           <div className="lyra-control-block">
             <div className="lyra-label-row">
+              <label>Text Scale</label>
+              <span className="lyra-mono">{Math.round(settings.fontScale * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min="0.7"
+              max="1.3"
+              step="0.05"
+              value={settings.fontScale}
+              onChange={(e) => onUpdateSettings({ fontScale: Number(e.target.value) })}
+              className="lyra-range"
+            />
+          </div>
+
+          <div className="lyra-control-block">
+            <div className="lyra-label-row">
               <label>Bloom Intensity</label>
               <span className="lyra-mono">{Math.round(settings.bloom * 100)}%</span>
             </div>
@@ -353,7 +410,23 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           </div>
 
           <div className="lyra-control-block">
-            <label>Post-Processing FX</label>
+            <div className="lyra-label-row">
+              <label>Ambient FX Strength</label>
+              <span className="lyra-mono">{Math.round(settings.ambientOpacity * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min="0.2"
+              max="1.5"
+              step="0.05"
+              value={settings.ambientOpacity}
+              onChange={(e) => onUpdateSettings({ ambientOpacity: Number(e.target.value) })}
+              className="lyra-range"
+            />
+          </div>
+
+          <div className="lyra-control-block">
+            <label>Post-Processing &amp; Mode FX</label>
             <div className="lyra-toggle-grid">
               <button
                 className={`lyra-toggle-chip ${settings.wordIcons ? 'is-active' : ''}`}
@@ -366,6 +439,18 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                 onClick={() => onUpdateSettings({ ambientMotion: !settings.ambientMotion })}
               >
                 Ambient FX
+              </button>
+              <button
+                className={`lyra-toggle-chip ${settings.backingEchoes ? 'is-active' : ''}`}
+                onClick={() => onUpdateSettings({ backingEchoes: !settings.backingEchoes })}
+              >
+                Backing Echoes
+              </button>
+              <button
+                className={`lyra-toggle-chip ${settings.autoCycle ? 'is-active' : ''}`}
+                onClick={() => onUpdateSettings({ autoCycle: !settings.autoCycle })}
+              >
+                Auto-Cycle Modes
               </button>
               <button
                 className={`lyra-toggle-chip ${settings.chromatic ? 'is-active' : ''}`}

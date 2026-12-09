@@ -48,7 +48,7 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   }
 
   // Special stereo whisper rendering for pure parenthetical "(backing vocal)" lines across ALL modes
-  const isPureBacking = Boolean(currentLine?.isPureBacking);
+  const isPureBacking = Boolean(currentLine?.isPureBacking && settings.backingEchoes);
   if (isPureBacking && currentLine) {
     const enter = easeOutQuint(Math.min(1, lineProgress / 0.28));
     const spread = 24 + lineProgress * 36 * settings.motionIntensity;
@@ -93,19 +93,46 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
     );
   }
 
+  const lensScale =
+    settings.cameraLens === 'distant'
+      ? 0.72
+      : settings.cameraLens === 'wide'
+        ? 0.86
+        : settings.cameraLens === 'close'
+          ? 1.15
+          : 1;
+  const combinedScale = lensScale * settings.fontScale;
+
   // KineticMix handles its own dual-layer crossfade & damped Steadicam natively
   if (themeId === 'kinetic-mix') {
-    return <>{children}</>;
+    return (
+      <div
+        className="lyra-cine-wrapper"
+        style={{
+          transform: Math.abs(combinedScale - 1) > 0.005 ? `scale(${combinedScale.toFixed(3)})` : 'none',
+          transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+      >
+        {children}
+      </div>
+    );
   }
 
+  const paceMultiplier =
+    settings.transitionPace === 'dreamy'
+      ? 1.38
+      : settings.transitionPace === 'snappy'
+        ? 0.72
+        : 1.0;
+
   const enterDurationMs =
-    tempo.phase === 'drop'
+    (tempo.phase === 'drop'
       ? 340
       : tempo.vibe === 'hype'
         ? 420
         : tempo.vibe === 'slow'
           ? 700
-          : 520;
+          : 520) * paceMultiplier;
 
   const inProgress = Math.max(0, Math.min(1, (now - prevRef.current.enteredAt) / enterDurationMs));
 
@@ -139,7 +166,13 @@ export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   }
 
   return (
-    <div className="lyra-cine-wrapper">
+    <div
+      className="lyra-cine-wrapper"
+      style={{
+        transform: Math.abs(combinedScale - 1) > 0.005 ? `scale(${combinedScale.toFixed(3)})` : 'none',
+        transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
+    >
       <div
         className="lyra-cine-incoming"
         style={{

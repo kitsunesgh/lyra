@@ -41,6 +41,10 @@ import { KineticMixTheme } from './components/themes/KineticMixTheme';
 import { CrimsonNoirTheme } from './components/themes/CrimsonNoirTheme';
 import { BlueprintBrutalTheme } from './components/themes/BlueprintBrutalTheme';
 import { VelvetTapeTheme } from './components/themes/VelvetTapeTheme';
+import { CathedralHorizonTheme } from './components/themes/CathedralHorizonTheme';
+import { OrbitalMonolithTheme } from './components/themes/OrbitalMonolithTheme';
+import { EclipseGlassTheme } from './components/themes/EclipseGlassTheme';
+import { PhantomPulseTheme } from './components/themes/PhantomPulseTheme';
 import { ControlDock } from './components/ControlDock';
 import { SpotifyModal } from './components/SpotifyModal';
 
@@ -51,13 +55,19 @@ const VALID_THEME_IDS = new Set<ThemeId>(THEMES.map((t) => t.id));
 const DEFAULT_SETTINGS: VisualSettings = {
   theme: 'kinetic-mix',
   aspect: 'full',
+  cameraLens: 'standard',
+  transitionPace: 'balanced',
+  fontScale: 1.0,
   scanlines: false,
   grain: true,
   chromatic: true,
   bloom: 1.05,
   motionIntensity: 1.08,
+  ambientOpacity: 1.0,
   wordIcons: true,
   ambientMotion: true,
+  backingEchoes: true,
+  autoCycle: false,
   ambientGlow: false,
   syncOffsetMs: 0,
   cleanMode: false,
@@ -391,14 +401,10 @@ export const App: React.FC = () => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
-      if (e.key >= '1' && e.key <= '9') {
-        const picked = THEMES[Number(e.key) - 1];
-        if (picked) updateSettings({ theme: picked.id });
-        return;
-      }
-      if (e.key === '0') {
-        const tenth = THEMES[9];
-        if (tenth) updateSettings({ theme: tenth.id });
+      const upperKey = e.key.toUpperCase();
+      const hotkeyMatch = THEMES.find((t) => t.hotkey === upperKey);
+      if (hotkeyMatch) {
+        updateSettings({ theme: hotkeyMatch.id });
         return;
       }
 
@@ -433,6 +439,21 @@ export const App: React.FC = () => {
 
   const effectiveMs = Math.max(0, progressMs + settings.syncOffsetMs);
   const activeIndex = useMemo(() => findActiveLineIndex(lines, effectiveMs), [lines, effectiveMs]);
+
+  // Optional Auto-Cycle Modes: smoothly rotates themes every 4 lyric lines when enabled!
+  const lastCycleBucketRef = useRef(-1);
+  useEffect(() => {
+    if (!settings.autoCycle || activeIndex < 0) return;
+    const bucket = Math.floor(activeIndex / 4);
+    if (bucket !== lastCycleBucketRef.current && lastCycleBucketRef.current !== -1) {
+      const darkThemes = THEMES.filter((t) => !t.isLight);
+      const nextTheme = darkThemes[bucket % darkThemes.length];
+      if (nextTheme && nextTheme.id !== settings.theme) {
+        updateSettings({ theme: nextTheme.id });
+      }
+    }
+    lastCycleBucketRef.current = bucket;
+  }, [activeIndex, settings.autoCycle, settings.theme, updateSettings]);
 
   const currentLine = activeIndex >= 0 ? lines[activeIndex] : lines[0] ?? null;
   const prevLine = activeIndex > 0 ? lines[activeIndex - 1] : null;
@@ -514,6 +535,14 @@ export const App: React.FC = () => {
         return <BlueprintBrutalTheme ctx={lyricCtx} />;
       case 'velvet-tape':
         return <VelvetTapeTheme ctx={lyricCtx} />;
+      case 'cathedral-horizon':
+        return <CathedralHorizonTheme ctx={lyricCtx} />;
+      case 'orbital-monolith':
+        return <OrbitalMonolithTheme ctx={lyricCtx} />;
+      case 'eclipse-glass':
+        return <EclipseGlassTheme ctx={lyricCtx} />;
+      case 'phantom-pulse':
+        return <PhantomPulseTheme ctx={lyricCtx} />;
     }
   };
 
@@ -534,6 +563,7 @@ export const App: React.FC = () => {
           beatEnergy={beatEnergy}
           isLightTheme={isLightTheme}
           enabled={settings.ambientMotion}
+          opacityScale={settings.ambientOpacity}
         />
         <CinematicTransition
           themeId={settings.theme}

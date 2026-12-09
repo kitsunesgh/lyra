@@ -29,15 +29,23 @@ type MixMotionLanguage =
   | 'rgb-kinetic-split'
   | 'bracket-lock-grid'
   | 'slit-horizon-cut'
-  | 'halation-italic-drift';
+  | 'halation-italic-drift'
+  | 'cathedral-distant-horizon'
+  | 'orbital-wide-float'
+  | 'prism-liquid-refract'
+  | 'phantom-triple-ripple';
 
 const MOTION_LANGUAGES: MixMotionLanguage[] = [
   'whip-slam-overlay',
+  'cathedral-distant-horizon',
   'double-ghost-surge',
   'hero-monolith',
+  'phantom-triple-ripple',
   'bracket-lock-grid',
   'zoom-tunnel-burst',
+  'orbital-wide-float',
   'diagonal-laser-slash',
+  'prism-liquid-refract',
   'slit-horizon-cut',
   'kinetic-marquee-oppose',
   'rgb-kinetic-split',
@@ -776,6 +784,152 @@ const MixMotionLayer: React.FC<LayerProps> = ({
     );
   }
 
+  // 8e. CATHEDRAL DISTANT HORIZON (ultra-wide far perspective + reflection in unified dark palette!)
+  if (language === 'cathedral-distant-horizon') {
+    const rev = easeOutQuint(Math.min(1, lineProgress / 0.28));
+    const fullUpper = smartUpper(line.text, line.text);
+    return (
+      <div
+        className="mix-layer mix-lang-distant"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: `${tr.transform} scale(${(0.74 + lineProgress * 0.08).toFixed(3)})`,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className="mix-word-flow font-serif"
+          style={{ letterSpacing: `${(0.2 + lineProgress * 0.14 * amp).toFixed(3)}em` }}
+        >
+          {words.map((w, idx) => {
+            const rawRev = (lineProgress - w.startRatio * 0.65) / 0.22;
+            const wRev = easeOutQuint(rawRev);
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            return (
+              <span
+                key={idx}
+                className={`mix-word ${w.isBacking ? 'is-backing-vocal' : ''}`}
+                style={{
+                  opacity: 0.08 + wRev * 0.92,
+                  textShadow: glowShadow,
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={36} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+        <div className="mix-horizon-line" style={{ transform: `scaleX(${(0.4 + rev * 0.6).toFixed(3)})` }} />
+        <div className="mix-horizon-reflection" aria-hidden="true" style={{ opacity: 0.2 * rev, letterSpacing: `${(0.2 + lineProgress * 0.14 * amp).toFixed(3)}em` }}>
+          {fullUpper}
+        </div>
+      </div>
+    );
+  }
+
+  // 8f. PHANTOM TRIPLE RIPPLE (3 concentric water-like vocal echoes radiating outward!)
+  if (language === 'phantom-triple-ripple') {
+    const fullUpper = smartUpper(line.text, line.text);
+    const sec = progressMs / 1000;
+    const p1 = (sec * 0.7 * tempo.motionSpeed) % 1;
+    const p2 = (p1 + 0.33) % 1;
+    const p3 = (p1 + 0.66) % 1;
+    return (
+      <div
+        className="mix-layer mix-lang-ripple"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: tr.transform,
+        }}
+      >
+        {renderBackdropEmblem()}
+        {[p1, p2, p3].map((rp, i) => (
+          <div
+            key={i}
+            className="phantom-ripple-text"
+            aria-hidden="true"
+            style={{
+              opacity: Math.sin(rp * Math.PI) * (0.22 + beatEnergy * 0.1),
+              filter: `blur(${(2 + rp * 11).toFixed(1)}px)`,
+              transform: `scale(${(1 + rp * 0.42 * amp).toFixed(3)})`,
+            }}
+          >
+            {fullUpper}
+          </div>
+        ))}
+        <div className="mix-word-flow font-serif">
+          {words.map((w, idx) => {
+            const rawRev = (lineProgress - w.startRatio * 0.62) / 0.18;
+            const wRev = easeOutQuint(rawRev);
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            return (
+              <span
+                key={idx}
+                className={`mix-word ${idx === choreo.heroWordIndex ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
+                style={{ opacity: 0.1 + wRev * 0.9, textShadow: glowShadow }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="white" size={40} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 8g. ORBITAL WIDE FLOAT & PRISM LIQUID REFRACT
+  if (language === 'orbital-wide-float' || language === 'prism-liquid-refract') {
+    const isOrbital = language === 'orbital-wide-float';
+    const skew = isOrbital ? 0 : Math.sin(lineProgress * Math.PI) * 5 * amp;
+    return (
+      <div
+        className="mix-layer mix-lang-wide"
+        style={{
+          opacity: tr.opacity,
+          filter: tr.blur > 0.25 ? `blur(${tr.blur.toFixed(1)}px)` : 'none',
+          transform: `${tr.transform} scale(${(isOrbital ? 0.78 : 1.02).toFixed(3)}) skewX(${skew.toFixed(2)}deg)`,
+        }}
+      >
+        {renderBackdropEmblem()}
+        <div
+          className={`mix-word-flow ${isOrbital ? 'font-sans' : 'font-serif'}`}
+          style={{ letterSpacing: `${(isOrbital ? 0.16 + lineProgress * 0.1 : 0.04 + choreo.trackingBoost).toFixed(3)}em` }}
+        >
+          {words.map((w, idx) => {
+            const m = computeWordMotion(idx, words.length, w.startRatio, w.endRatio, w.isConnector, lineProgress, choreo, tempo, settings.motionIntensity);
+            const motifMatch = settings.wordIcons ? motifByWord.get(idx) : undefined;
+            const rawRev = (lineProgress - w.startRatio * 0.68) / 0.18;
+            return (
+              <span
+                key={idx}
+                className={`mix-word ${m.isHero ? 'is-hero' : ''} ${w.isBacking ? 'is-backing-vocal' : ''}`}
+                style={{
+                  opacity: m.opacity,
+                  textShadow: glowShadow,
+                  filter: m.blur > 0.25 ? `blur(${m.blur.toFixed(1)}px)` : 'none',
+                  transform: `translate3d(${m.xOffset.toFixed(1)}px, ${m.yOffset.toFixed(1)}px, ${m.zOffset.toFixed(1)}px) scale(${m.scale.toFixed(3)})`,
+                }}
+              >
+                {motifMatch && (
+                  <WordMotifBadge motif={motifMatch.motif} revealProgress={rawRev} beatEnergy={beatEnergy} progressMs={progressMs} tone="cyan" size={40} />
+                )}
+                {smartUpper(w.text, line.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   // 9..12: WHIP-SLAM OVERLAY, KINETIC MARQUEE OPPOSE, WHIP-PAN CAROUSEL, IMPACT STROBE RAILS
   const isImpact = language === 'impact-strobe-rails';
   const isMarquee = language === 'kinetic-marquee-oppose';
@@ -908,8 +1062,14 @@ export const KineticMixTheme: React.FC<{ ctx: ActiveLyricContext }> = ({ ctx }) 
     enteredAt: prevStateRef.current.enteredAt,
   };
 
-  // Tempo-scaled transition speed: brisk & electric on HYPE (380ms), silky on SLOW (760ms)
-  const crossfadeMs = tempo.vibe === 'hype' ? 380 : tempo.vibe === 'slow' ? 760 : 540;
+  // Tempo-scaled transition speed modulated by user's Transition Pace setting
+  const paceMult =
+    settings.transitionPace === 'dreamy'
+      ? 1.38
+      : settings.transitionPace === 'snappy'
+        ? 0.72
+        : 1.0;
+  const crossfadeMs = (tempo.vibe === 'hype' ? 380 : tempo.vibe === 'slow' ? 760 : 540) * paceMult;
 
   let activeOutgoing: { snap: OutgoingSnapshot; exitProgress: number } | null = null;
   if (outgoingRef.current) {

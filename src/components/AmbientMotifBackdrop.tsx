@@ -40,16 +40,30 @@ type LoopKind =
   | 'constellation-mesh'
   | 'vhs-tracking-lines'
   | 'blueprint-crosshairs'
-  | 'crimson-pulse-slit';
+  | 'crimson-pulse-slit'
+  | 'god-rays'
+  | 'caustic-prism'
+  | 'rippling-water'
+  | 'floating-lanterns'
+  | 'cathedral-arches'
+  | 'orbital-rings-3d'
+  | 'biolum-spores'
+  | 'magnetic-field'
+  | 'silk-ribbons'
+  | 'eclipse-corona';
 
 const FALLBACK_CALM_LOOPS: LoopKind[] = [
   'aurora',
+  'silk-ribbons',
   'cosmos',
   'constellation-mesh',
+  'biolum-spores',
   'ink-bloom',
+  'god-rays',
   'sonic',
   'pendulum-wave',
   'horizon-grid',
+  'caustic-prism',
   'smoke',
   'hex-pulse',
 ];
@@ -227,6 +241,42 @@ function motifToLoop(motif: SemanticMotifId | undefined, activeIndex: number, ph
       return 'solar-rays';
     case 'chalice':
       return 'glint';
+    case 'cathedral':
+    case 'angel-sword':
+    case 'monolith':
+      return 'cathedral-arches';
+    case 'horizon-sun':
+    case 'crown-glow':
+      return 'god-rays';
+    case 'stained-glass':
+    case 'prism-star':
+    case 'crystal-shard':
+      return 'caustic-prism';
+    case 'ocean-deep':
+    case 'eye-tear':
+      return 'rippling-water';
+    case 'lantern-sky':
+      return 'floating-lanterns';
+    case 'nebula':
+    case 'wolf-moon':
+      return 'orbital-rings-3d';
+    case 'aurora-crest':
+    case 'feather-fall':
+      return 'silk-ribbons';
+    case 'eclipse-corona':
+    case 'flame-ring':
+      return 'eclipse-corona';
+    case 'heartbeat-ecg':
+    case 'key-heart':
+      return 'heartbeat';
+    case 'clock-melt':
+    case 'hourglass-wing':
+      return 'clockwork';
+    case 'skull-rose':
+    case 'chess-queen':
+      return 'biolum-spores';
+    case 'vinyl-wave':
+      return 'magnetic-field';
   }
 }
 
@@ -237,10 +287,11 @@ interface AmbientMotifBackdropProps {
   beatEnergy: number;
   isLightTheme: boolean;
   enabled: boolean;
+  opacityScale?: number;
 }
 
 /**
- * 30 eye-friendly, low-contrast, screen-blended animated motion-GIF-style
+ * 48 eye-friendly, low-contrast, screen-blended animated motion-GIF-style
  * atmospheric loops drifting softly behind lyrics — carefully tuned never
  * to fight legibility or strain the eyes — plus automatic Rock-Drop shockwaves.
  */
@@ -251,6 +302,7 @@ export const AmbientMotifBackdrop: React.FC<AmbientMotifBackdropProps> = ({
   beatEnergy,
   isLightTheme,
   enabled,
+  opacityScale = 1,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef({
@@ -260,6 +312,7 @@ export const AmbientMotifBackdrop: React.FC<AmbientMotifBackdropProps> = ({
     beatEnergy,
     isLightTheme,
     enabled,
+    opacityScale,
     shockwave: 0,
     prevPhase: tempo.phase,
     smoothAlpha: 0,
@@ -272,7 +325,7 @@ export const AmbientMotifBackdrop: React.FC<AmbientMotifBackdropProps> = ({
   const nextKind = motifToLoop(motif, activeIndex, tempo.phase);
   if (nextKind !== stateRef.current.currentKind) {
     stateRef.current.currentKind = nextKind;
-    stateRef.current.smoothAlpha = 0.25; // gentle fade-in on loop switch
+    stateRef.current.smoothAlpha = 0.25;
   }
 
   stateRef.current.prevPhase = tempo.phase;
@@ -282,6 +335,7 @@ export const AmbientMotifBackdrop: React.FC<AmbientMotifBackdropProps> = ({
   stateRef.current.beatEnergy = beatEnergy;
   stateRef.current.isLightTheme = isLightTheme;
   stateRef.current.enabled = enabled;
+  stateRef.current.opacityScale = opacityScale;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -317,9 +371,8 @@ export const AmbientMotifBackdrop: React.FC<AmbientMotifBackdropProps> = ({
       const beat = st.beatEnergy;
       const rgb = st.isLightTheme ? '22, 22, 24' : '238, 242, 255';
 
-      // Smoothly ramp opacity up to 1.0 whenever loop changes
       st.smoothAlpha += (1 - st.smoothAlpha) * 0.05;
-      const fade = st.smoothAlpha * (st.motif ? 1 : 0.72);
+      const fade = Math.min(1.5, st.smoothAlpha * (st.motif ? 1 : 0.72) * st.opacityScale);
 
       // 1. Rock Drop / Crescendo Shockwave Ripple
       if (st.shockwave > 0.01) {
@@ -1032,6 +1085,180 @@ export const AmbientMotifBackdrop: React.FC<AmbientMotifBackdropProps> = ({
           grad.addColorStop(1, 'rgba(255, 45, 75, 0)');
           ctx.fillStyle = grad;
           ctx.fillRect(0, slitY - slitH, w, slitH * 2);
+          break;
+        }
+
+        case 'god-rays': {
+          for (let i = 0; i < 6; i++) {
+            const xTop = w * (0.12 + i * 0.16) + Math.sin(sec * 0.25 + i) * 35;
+            const xBot = xTop + w * 0.14;
+            const grad = ctx.createLinearGradient(xTop, 0, xBot, h);
+            grad.addColorStop(0, `rgba(${rgb}, ${(0.075 + beat * 0.035).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(xTop - 16, 0);
+            ctx.lineTo(xTop + 22, 0);
+            ctx.lineTo(xBot + 56, h);
+            ctx.lineTo(xBot - 32, h);
+            ctx.closePath();
+            ctx.fill();
+          }
+          break;
+        }
+
+        case 'caustic-prism': {
+          const cx = w * (0.5 + Math.sin(sec * 0.35 * speed) * 0.18);
+          const cy = h * (0.48 + Math.cos(sec * 0.28 * speed) * 0.12);
+          const r = Math.min(w, h) * (0.3 + beat * 0.08);
+          const colors = st.isLightTheme
+            ? ['rgba(22,22,24,0.04)', 'rgba(80,80,90,0.03)']
+            : ['rgba(180, 140, 255, 0.09)', 'rgba(110, 230, 255, 0.08)', 'rgba(255, 200, 160, 0.06)'];
+          colors.forEach((col, i) => {
+            const ox = Math.cos(sec * 0.6 + i * 2.1) * 45;
+            const oy = Math.sin(sec * 0.5 + i * 2.1) * 30;
+            const grad = ctx.createRadialGradient(cx + ox, cy + oy, 6, cx + ox, cy + oy, r);
+            grad.addColorStop(0, col);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          break;
+        }
+
+        case 'rippling-water': {
+          const cx = w * 0.5;
+          const cy = h * 0.58;
+          for (let i = 0; i < 5; i++) {
+            const ph = (sec * 0.26 * speed + i * 0.2) % 1;
+            const rx = ph * w * 0.52;
+            const ry = rx * 0.26;
+            ctx.strokeStyle = `rgba(${rgb}, ${((1 - ph) * (0.14 + beat * 0.06)).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          break;
+        }
+
+        case 'floating-lanterns': {
+          for (let i = 0; i < 16; i++) {
+            const s = seeds[i];
+            const y = (1 - ((s.y + sec * 0.065 * s.s * speed) % 1.15) + 0.06) * h;
+            const x = (s.x + Math.sin(sec * 0.6 + s.p) * 0.03) * w;
+            const sz = 4 + s.s * 7;
+            ctx.fillStyle = st.isLightTheme
+              ? `rgba(22,22,24,${(0.08 + beat * 0.04).toFixed(3)})`
+              : `rgba(255, 220, 175, ${(0.1 + beat * 0.08).toFixed(3)})`;
+            ctx.fillRect(x - sz * 0.4, y - sz * 0.6, sz * 0.8, sz * 1.2);
+          }
+          break;
+        }
+
+        case 'cathedral-arches': {
+          const cx = w * 0.5;
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.085 + beat * 0.04).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          for (let i = 1; i <= 4; i++) {
+            const ph = (i * 0.25 + (sec * 0.08 * speed) % 0.25);
+            const aw = ph * w * 0.72;
+            const ah = ph * h * 0.85;
+            ctx.beginPath();
+            ctx.moveTo(cx - aw / 2, h);
+            ctx.lineTo(cx - aw / 2, h - ah * 0.55);
+            ctx.quadraticCurveTo(cx, h - ah * 1.12, cx + aw / 2, h - ah * 0.55);
+            ctx.lineTo(cx + aw / 2, h);
+            ctx.stroke();
+          }
+          break;
+        }
+
+        case 'orbital-rings-3d': {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const baseR = Math.min(w, h) * 0.36;
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.1 + beat * 0.05).toFixed(3)})`;
+          ctx.lineWidth = 0.95;
+          for (let i = 0; i < 3; i++) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(sec * (0.14 + i * 0.07) * (i % 2 === 0 ? 1 : -1) * speed + i);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, baseR * (0.75 + i * 0.2), baseR * (0.22 + i * 0.08), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          break;
+        }
+
+        case 'biolum-spores': {
+          for (let i = 0; i < 24; i++) {
+            const s = seeds[i];
+            const x = ((s.x + Math.sin(sec * 0.5 + s.p) * 0.06 + 1) % 1) * w;
+            const y = ((s.y + Math.cos(sec * 0.4 + s.p) * 0.06 + 1) % 1) * h;
+            const pulse = 0.4 + 0.6 * Math.sin(sec * 1.8 + s.p);
+            const r = (2 + s.s * 4) * (0.8 + beat * 0.3);
+            ctx.fillStyle = st.isLightTheme
+              ? `rgba(22,22,24,${(0.08 * pulse).toFixed(3)})`
+              : `rgba(120, 245, 225, ${(0.14 * pulse).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+        }
+
+        case 'magnetic-field': {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.08 + beat * 0.045).toFixed(3)})`;
+          ctx.lineWidth = 0.9;
+          for (let i = 1; i <= 4; i++) {
+            const rx = i * Math.min(w, h) * 0.11;
+            const ry = i * Math.min(w, h) * 0.15 * (0.95 + Math.sin(sec * 0.8 + i) * 0.08);
+            ctx.beginPath();
+            ctx.ellipse(cx - rx * 0.65, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(cx + rx * 0.65, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          break;
+        }
+
+        case 'silk-ribbons': {
+          for (let r = 0; r < 3; r++) {
+            ctx.strokeStyle = `rgba(${rgb}, ${(0.085 + beat * 0.045).toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 28) {
+              const y =
+                h * (0.34 + r * 0.16) +
+                Math.sin(x * 0.0045 + sec * (0.7 + r * 0.2) * speed + r) * 38 +
+                Math.cos(x * 0.009 - sec * 0.5 * speed) * 14;
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          break;
+        }
+
+        case 'eclipse-corona': {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const r = Math.min(w, h) * (0.24 + beat * 0.03);
+          const grad = ctx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 1.65);
+          grad.addColorStop(0, `rgba(${rgb}, ${(0.18 + beat * 0.12).toFixed(3)})`);
+          grad.addColorStop(0.35, `rgba(${rgb}, ${(0.06 + beat * 0.04).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 1.65, 0, Math.PI * 2);
+          ctx.fill();
           break;
         }
       }

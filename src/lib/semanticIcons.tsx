@@ -127,7 +127,31 @@ export type SemanticMotifId =
   | 'lotus'
   | 'comet-ring'
   | 'claw'
-  | 'portal';
+  | 'portal'
+  | 'nebula'
+  | 'cathedral'
+  | 'monolith'
+  | 'eclipse-corona'
+  | 'stained-glass'
+  | 'angel-sword'
+  | 'skull-rose'
+  | 'wolf-moon'
+  | 'lantern-sky'
+  | 'flame-ring'
+  | 'key-heart'
+  | 'clock-melt'
+  | 'prism-star'
+  | 'ocean-deep'
+  | 'crystal-shard'
+  | 'aurora-crest'
+  | 'eye-tear'
+  | 'crown-glow'
+  | 'chess-queen'
+  | 'feather-fall'
+  | 'vinyl-wave'
+  | 'heartbeat-ecg'
+  | 'hourglass-wing'
+  | 'horizon-sun';
 
 export interface WordMotifMatch {
   wordIndex: number;
@@ -967,6 +991,150 @@ const MOTIF_RULES: MotifRule[] = [
     label: 'DIMENSION',
     exact: ['portal', 'dimension', 'parallel', 'wormhole', 'boyut', 'paralel', 'geçit'],
     stems: ['boyut', 'paralel'],
+  },
+  {
+    motif: 'nebula',
+    label: 'NEBULA',
+    exact: ['nebula', 'stardust', 'supergiant', 'bulutsu', 'yıldıztozu'],
+    stems: ['bulutsu'],
+  },
+  {
+    motif: 'cathedral',
+    label: 'SANCTUARY',
+    exact: ['cathedral', 'church', 'temple', 'chapel', 'sanctuary', 'altar', 'katedral', 'tapınak', 'mabed', 'kilise'],
+    stems: ['katedral', 'tapına', 'mabed'],
+  },
+  {
+    motif: 'monolith',
+    label: 'MONOLITH',
+    exact: ['monolith', 'obelisk', 'statue', 'pillar', 'monument', 'anıt', 'sütun', 'heykel'],
+    stems: ['anıt', 'sütun', 'heykel'],
+  },
+  {
+    motif: 'eclipse-corona',
+    label: 'CORONA',
+    exact: ['umbra', 'penumbra', 'blackout', 'karartma', 'güneştutulması'],
+    stems: ['karartma'],
+  },
+  {
+    motif: 'stained-glass',
+    label: 'VITRAIL',
+    exact: ['stained', 'mosaic', 'vitrail', 'mozaik', 'vitray'],
+    stems: ['mozaik', 'vitray'],
+  },
+  {
+    motif: 'angel-sword',
+    label: 'VALKYRIE',
+    exact: ['valkyrie', 'archangel', 'crusade', 'paladin', 'şövalye', 'melekkılıcı'],
+    stems: ['şövalye'],
+  },
+  {
+    motif: 'skull-rose',
+    label: 'MEMENTO',
+    exact: ['memento', 'gothic', 'requiem', 'ağıt', 'gotik'],
+    stems: ['gotik', 'ağıt'],
+  },
+  {
+    motif: 'wolf-moon',
+    label: 'LYCAN',
+    exact: ['werewolf', 'lycan', 'fullmoon', 'kurtadam'],
+    stems: ['kurtadam'],
+  },
+  {
+    motif: 'lantern-sky',
+    label: 'ASCEND',
+    exact: ['ascend', 'ascension', 'levitate', 'hover', 'yüksel', 'yükseliş'],
+    stems: ['yüksel'],
+  },
+  {
+    motif: 'flame-ring',
+    label: 'HALO FIRE',
+    exact: ['hellfire', 'wildfire', 'ember', 'embers', 'cehennemateşi', 'korlar'],
+    stems: ['korlar'],
+  },
+  {
+    motif: 'key-heart',
+    label: 'DEVOTION',
+    exact: ['devotion', 'beloved', 'cherish', 'sadakat', 'bağlılık', 'sevdalı'],
+    stems: ['sadakat', 'sevdalı'],
+  },
+  {
+    motif: 'clock-melt',
+    label: 'TIMELESS',
+    exact: ['timeless', 'surreal', 'dejavu', 'zamansız', 'sürreal'],
+    stems: ['zamansız'],
+  },
+  {
+    motif: 'prism-star',
+    label: 'RADIANCE',
+    exact: ['radiance', 'radiant', 'luminous', 'shimmer', 'parlaklık', 'ışıltı'],
+    stems: ['ışıltı', 'parlakl'],
+  },
+  {
+    motif: 'ocean-deep',
+    label: 'ABYSSAL',
+    exact: ['abyssal', 'deep', 'depths', 'underwater', 'derin', 'derinlik', 'dipte'],
+    stems: ['derin'],
+  },
+  {
+    motif: 'crystal-shard',
+    label: 'SHARD',
+    exact: ['shard', 'shards', 'splinter', 'quartz', 'kuvars', 'parçalar'],
+    stems: ['kuvars'],
+  },
+  {
+    motif: 'aurora-crest',
+    label: 'AURORA',
+    exact: ['aurora', 'borealis', 'northern', 'kuzeyışığı'],
+    stems: ['aurora'],
+  },
+  {
+    motif: 'eye-tear',
+    label: 'SORROW',
+    exact: ['sorrow', 'weeping', 'mourning', 'melancholy', 'keder', 'matem', 'melankoli'],
+    stems: ['keder', 'melankoli', 'matem'],
+  },
+  {
+    motif: 'crown-glow',
+    label: 'SOVEREIGN',
+    exact: ['sovereign', 'dynasty', 'empire', 'imparator', 'hanedan', 'saltanat'],
+    stems: ['imparator', 'hanedan', 'saltanat'],
+  },
+  {
+    motif: 'chess-queen',
+    label: 'MATRIARCH',
+    exact: ['gambit', 'sovereign', 'vezir'],
+    stems: ['vezir'],
+  },
+  {
+    motif: 'feather-fall',
+    label: 'WEIGHTLESS',
+    exact: ['weightless', 'gravityless', 'float', 'floating', 'süzül', 'hafiflik'],
+    stems: ['süzül'],
+  },
+  {
+    motif: 'vinyl-wave',
+    label: 'ANALOGUE',
+    exact: ['lo-fi', 'lofi', 'analog', 'reverb', 'slowed', 'yavaşlatılmış'],
+    stems: ['analog'],
+  },
+  {
+    motif: 'heartbeat-ecg',
+    label: 'VITAL',
+    exact: ['heartbeat', 'alive', 'breathing', 'breathe', 'nefes', 'nabız', 'yaşıyorum'],
+    stems: ['nefes', 'nabz', 'nabız', 'yaşıy'],
+  },
+  {
+    motif: 'hourglass-wing',
+    label: 'FLEETING',
+    exact: ['fleeting', 'ephemeral', 'moment', 'moments', 'anlar', 'geçici'],
+    stems: ['geçici'],
+  },
+  {
+    motif: 'horizon-sun',
+    label: 'DAYBREAK',
+    exact: ['daybreak', 'twilight', 'dusk', 'alacakaranlık', 'günbatımı', 'gündoğumu'],
+    stems: ['alacakaranl', 'günbatım', 'gündoğum'],
   },
 ];
 
@@ -2275,6 +2443,222 @@ export const SemanticIcon: React.FC<SemanticIconProps> = ({
         <svg {...common}>
           <ellipse cx="16" cy="16" rx="6" ry="11.5" fill="currentColor" fillOpacity="0.16" />
           <ellipse cx="16" cy="16" rx="10" ry="11.5" strokeDasharray="3 4" strokeOpacity="0.65" />
+        </svg>
+      );
+
+    case 'nebula':
+      return (
+        <svg {...common}>
+          <circle cx="13" cy="14" r="6" fill="currentColor" fillOpacity="0.16" />
+          <circle cx="19" cy="18" r="5.5" fill="currentColor" fillOpacity="0.14" />
+          <circle cx="16" cy="16" r="1.6" fill="currentColor" stroke="none" />
+          <circle cx="8" cy="9" r="1" fill="currentColor" stroke="none" />
+          <circle cx="24" cy="10" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      );
+
+    case 'cathedral':
+      return (
+        <svg {...common}>
+          <path d="M8 26V14C8 9.5 16 5 16 5C16 5 24 9.5 24 14V26H8Z" fill="currentColor" fillOpacity="0.16" />
+          <path d="M12.5 26V17.5C12.5 15 16 12.5 16 12.5C16 12.5 19.5 15 19.5 17.5V26" />
+          <line x1="16" y1="5" x2="16" y2="26" strokeOpacity="0.55" />
+        </svg>
+      );
+
+    case 'monolith':
+      return (
+        <svg {...common}>
+          <polygon points="11.5,5 20.5,5 22,27 10,27" fill="currentColor" fillOpacity="0.22" />
+          <line x1="16" y1="5" x2="16" y2="27" strokeOpacity="0.45" />
+          <line x1="5" y1="27" x2="27" y2="27" />
+        </svg>
+      );
+
+    case 'eclipse-corona':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="16" r="7.5" fill="currentColor" fillOpacity="0.3" />
+          <circle cx="16" cy="16" r="11.5" strokeDasharray="4 4" />
+          <line x1="3" y1="16" x2="29" y2="16" strokeOpacity="0.55" />
+        </svg>
+      );
+
+    case 'stained-glass':
+      return (
+        <svg {...common}>
+          <polygon points="16,4 27,16 16,28 5,16" fill="currentColor" fillOpacity="0.16" />
+          <line x1="16" y1="4" x2="16" y2="28" />
+          <line x1="5" y1="16" x2="27" y2="16" />
+          <circle cx="16" cy="16" r="4.5" />
+        </svg>
+      );
+
+    case 'angel-sword':
+      return (
+        <svg {...common}>
+          <line x1="16" y1="5" x2="16" y2="27" />
+          <path d="M9 12C12 10 20 10 23 12" />
+          <path d="M6 16C9 14 12 14.5 16 17C20 14.5 23 14 26 16" fill="currentColor" fillOpacity="0.18" />
+        </svg>
+      );
+
+    case 'skull-rose':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="14" r="7" fill="currentColor" fillOpacity="0.16" />
+          <circle cx="13.5" cy="13.5" r="1.4" fill="currentColor" stroke="none" />
+          <circle cx="18.5" cy="13.5" r="1.4" fill="currentColor" stroke="none" />
+          <path d="M12 24C14 21.5 18 21.5 20 24" />
+          <circle cx="16" cy="24.5" r="2.2" fill="currentColor" fillOpacity="0.24" />
+        </svg>
+      );
+
+    case 'wolf-moon':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="16" r="10.5" fill="currentColor" fillOpacity="0.1" />
+          <path d="M10 23L13 15L16 17L20 12L22 23" fill="currentColor" fillOpacity="0.24" />
+        </svg>
+      );
+
+    case 'lantern-sky':
+      return (
+        <svg {...common}>
+          <path d="M11 8H21L23 18L19 22H13L9 18L11 8Z" fill="currentColor" fillOpacity="0.22" />
+          <line x1="14" y1="25" x2="14" y2="27.5" />
+          <line x1="18" y1="24" x2="18" y2="27" />
+        </svg>
+      );
+
+    case 'flame-ring':
+      return (
+        <svg {...common}>
+          <circle cx="16" cy="16" r="9.5" />
+          <path d="M16 9C18 12.5 20.5 14 20.5 17C20.5 19.6 18.5 21.5 16 21.5C13.5 21.5 11.5 19.6 11.5 17C11.5 14 14 12.5 16 9Z" fill="currentColor" fillOpacity="0.26" />
+        </svg>
+      );
+
+    case 'key-heart':
+      return (
+        <svg {...common}>
+          <path d="M16 15.5C16 15.5 10.5 12 10.5 8.8C10.5 6.8 12.2 5.5 13.8 5.5C14.9 5.5 15.6 6.2 16 7C16.4 6.2 17.1 5.5 18.2 5.5C19.8 5.5 21.5 6.8 21.5 8.8C21.5 12 16 15.5 16 15.5Z" fill="currentColor" fillOpacity="0.22" />
+          <line x1="16" y1="15.5" x2="16" y2="27" />
+          <line x1="16" y1="22" x2="20" y2="22" />
+          <line x1="16" y1="25" x2="19.2" y2="25" />
+        </svg>
+      );
+
+    case 'clock-melt':
+      return (
+        <svg {...common}>
+          <path d="M7 13C7 8 11 5.5 16 5.5C21 5.5 25 8 25 13C25 18 22 20 21 24C20 27 12 27 11 23C10 19 7 18 7 13Z" fill="currentColor" fillOpacity="0.16" />
+          <polyline points="16,9.5 16,15 20,17.5" />
+        </svg>
+      );
+
+    case 'prism-star':
+      return (
+        <svg {...common}>
+          <polygon points="16,4 19,12.5 28,16 19,19.5 16,28 13,19.5 4,16 13,12.5" fill="currentColor" fillOpacity="0.22" />
+          <circle cx="16" cy="16" r="3" />
+        </svg>
+      );
+
+    case 'ocean-deep':
+      return (
+        <svg {...common}>
+          <path d="M4 11C8 8 12 8 16 11C20 14 24 14 28 11" />
+          <path d="M4 17C8 14 12 14 16 17C20 20 24 20 28 17" />
+          <path d="M4 23C8 20 12 20 16 23C20 26 24 26 28 23" />
+        </svg>
+      );
+
+    case 'crystal-shard':
+      return (
+        <svg {...common}>
+          <polygon points="16,4 22,12 19,27 13,27 10,12" fill="currentColor" fillOpacity="0.22" />
+          <line x1="16" y1="4" x2="16" y2="27" strokeOpacity="0.55" />
+        </svg>
+      );
+
+    case 'aurora-crest':
+      return (
+        <svg {...common}>
+          <path d="M4 20C9 10 15 24 20 12C23 7 26 10 28 14" />
+          <path d="M4 25C9 15 15 29 20 17C23 12 26 15 28 19" strokeOpacity="0.55" />
+        </svg>
+      );
+
+    case 'eye-tear':
+      return (
+        <svg {...common}>
+          <path d="M4 13C8 7.5 24 7.5 28 13C24 18.5 8 18.5 4 13Z" fill="currentColor" fillOpacity="0.14" />
+          <circle cx="16" cy="13" r="3.2" />
+          <path d="M16 19.5C16 19.5 13 23 13 25C13 26.6 14.3 28 16 28C17.7 28 19 26.6 19 25C19 23 16 19.5 16 19.5Z" fill="currentColor" fillOpacity="0.28" />
+        </svg>
+      );
+
+    case 'crown-glow':
+      return (
+        <svg {...common}>
+          <path d="M6 23L8 12L13 17L16 9L19 17L24 12L26 23H6Z" fill="currentColor" fillOpacity="0.24" />
+          <line x1="16" y1="4" x2="16" y2="6.5" />
+          <line x1="7" y1="7" x2="9" y2="9" />
+          <line x1="25" y1="7" x2="23" y2="9" />
+        </svg>
+      );
+
+    case 'chess-queen':
+      return (
+        <svg {...common}>
+          <path d="M8 25H24L22 21H10L8 25Z" fill="currentColor" fillOpacity="0.24" />
+          <path d="M10 21L7 10L12.5 14L16 7L19.5 14L25 10L22 21" fill="currentColor" fillOpacity="0.16" />
+        </svg>
+      );
+
+    case 'feather-fall':
+      return (
+        <svg {...common}>
+          <path d="M23 6C16 8 11 14 9 22C15 21 21 16 23 6Z" fill="currentColor" fillOpacity="0.22" />
+          <path d="M9 22L6 27" />
+        </svg>
+      );
+
+    case 'vinyl-wave':
+      return (
+        <svg {...common}>
+          <circle cx="13" cy="16" r="8" fill="currentColor" fillOpacity="0.16" />
+          <circle cx="13" cy="16" r="2.2" />
+          <path d="M23 11C25.5 13 25.5 19 23 21" />
+          <path d="M26 8.5C29.5 12 29.5 20 26 23.5" strokeOpacity="0.6" />
+        </svg>
+      );
+
+    case 'heartbeat-ecg':
+      return (
+        <svg {...common}>
+          <polyline points="3,17 9,17 12,10 15.5,24 19,13 22,17 29,17" />
+        </svg>
+      );
+
+    case 'hourglass-wing':
+      return (
+        <svg {...common}>
+          <path d="M12 7H20L16 16L20 25H12L16 16L12 7Z" fill="currentColor" fillOpacity="0.2" />
+          <path d="M4 11C7 11 9.5 13 11 15.5" />
+          <path d="M28 11C25 11 22.5 13 21 15.5" />
+        </svg>
+      );
+
+    case 'horizon-sun':
+      return (
+        <svg {...common}>
+          <line x1="4" y1="21" x2="28" y2="21" />
+          <path d="M9 21A7 7 0 0 1 23 21" fill="currentColor" fillOpacity="0.24" />
+          <line x1="16" y1="7" x2="16" y2="11" />
+          <line x1="8" y1="11" x2="10.5" y2="13.5" />
+          <line x1="24" y1="11" x2="21.5" y2="13.5" />
         </svg>
       );
   }

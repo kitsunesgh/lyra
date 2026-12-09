@@ -8,18 +8,25 @@ export type ThemeId =
   | 'obsidian-eclipse'
   | 'crimson-noir'
   | 'blueprint-brutal'
-  | 'velvet-tape';
+  | 'velvet-tape'
+  | 'cathedral-horizon'
+  | 'orbital-monolith'
+  | 'eclipse-glass'
+  | 'phantom-pulse';
 
 export type AspectMode = 'full' | '16:9' | '4:3';
+
+export type CameraLens = 'close' | 'standard' | 'wide' | 'distant';
+
+export type TransitionPace = 'dreamy' | 'balanced' | 'snappy';
 
 export type PlaybackSource = 'demo' | 'spotify' | 'search';
 
 export interface WordSegment {
   text: string;
-  startRatio: number; // 0..1 within active line
-  endRatio: number;   // 0..1 within active line
+  startRatio: number;
+  endRatio: number;
   isConnector: boolean;
-  /** True when this word sits inside parentheses like "(keep breathing)" or "(yeah)" */
   isBacking?: boolean;
 }
 
@@ -29,7 +36,6 @@ export interface LyricLine {
   endTimeMs: number;
   text: string;
   words: WordSegment[];
-  /** True when the entire line is wrapped in parentheses as a backing vocal / whisper */
   isPureBacking?: boolean;
 }
 
@@ -49,12 +55,11 @@ export type TempoPhase = 'calm' | 'building' | 'drop' | 'steady';
 export interface TempoProfile {
   bpm: number;
   vibe: 'slow' | 'groove' | 'hype';
-  energy: number;       // 0.15 .. 1
+  energy: number;
   wordsPerSec: number;
-  motionSpeed: number;  // 0.65 .. 1.45
-  driftScale: number;   // 0.72 .. 1.4
-  attackWindow: number; // 0.1 .. 0.28
-  /** Detects slow-to-fast rock/chorus crescendos: 0 = steady, 0.3..1 = surging/dropping */
+  motionSpeed: number;
+  driftScale: number;
+  attackWindow: number;
   surge: number;
   phase: TempoPhase;
 }
@@ -70,16 +75,22 @@ export interface LyricBundle {
 export interface VisualSettings {
   theme: ThemeId;
   aspect: AspectMode;
+  cameraLens: CameraLens;
+  transitionPace: TransitionPace;
+  fontScale: number;        // 0.7 .. 1.3
   scanlines: boolean;
   grain: boolean;
   chromatic: boolean;
-  bloom: number;           // 0.3 .. 1.7
-  motionIntensity: number; // 0.3 .. 1.6
-  wordIcons: boolean;      // semantic floating icons above words
-  ambientMotion: boolean;  // subtle animated thematic backdrops behind lyrics
+  bloom: number;            // 0.3 .. 1.7
+  motionIntensity: number;  // 0.3 .. 1.6
+  ambientOpacity: number;   // 0.2 .. 1.5
+  wordIcons: boolean;
+  ambientMotion: boolean;
+  backingEchoes: boolean;
+  autoCycle: boolean;
   ambientGlow: boolean;
-  syncOffsetMs: number;    // -3000 .. 3000
-  cleanMode: boolean;      // hide all HUD for OBS/screen capture
+  syncOffsetMs: number;     // -3000 .. 3000
+  cleanMode: boolean;
 }
 
 export interface ThemeMeta {
@@ -99,7 +110,7 @@ export const THEMES: ThemeMeta[] = [
     name: 'Kinetic Mix',
     shortName: 'Mix Flow',
     hotkey: '1',
-    tagline: '12 high-energy motion languages blended seamlessly with Steadicam & crossfades',
+    tagline: '19 high-energy motion languages blended seamlessly with Steadicam & crossfades',
     defaultAspect: '16:9',
     accent: '#e2e8f0',
   },
@@ -185,6 +196,42 @@ export const THEMES: ThemeMeta[] = [
     defaultAspect: '16:9',
     accent: '#fb923c',
   },
+  {
+    id: 'cathedral-horizon',
+    name: 'Cathedral',
+    shortName: 'Cathedral',
+    hotkey: 'Q',
+    tagline: 'Distant ultra-wide horizon perspective, god-rays & monumental reflection',
+    defaultAspect: '16:9',
+    accent: '#e0e7ff',
+  },
+  {
+    id: 'orbital-monolith',
+    name: 'Monolith',
+    shortName: 'Monolith',
+    hotkey: 'W',
+    tagline: 'Far deep-space wide-angle monolith, orbital arcs & vast negative space',
+    defaultAspect: '16:9',
+    accent: '#94a3b8',
+  },
+  {
+    id: 'eclipse-glass',
+    name: 'Eclipse Glass',
+    shortName: 'Prism',
+    hotkey: 'E',
+    tagline: 'Liquid refractive prism lens, spectral caustics & gossamer silk blur',
+    defaultAspect: '16:9',
+    accent: '#c084fc',
+  },
+  {
+    id: 'phantom-pulse',
+    name: 'Phantom Pulse',
+    shortName: 'Phantom',
+    hotkey: 'R',
+    tagline: 'Concentric water-ripple vocal echoes & bioluminescent horizon pulse',
+    defaultAspect: '16:9',
+    accent: '#5eead4',
+  },
 ];
 
 export interface ActiveLyricContext {
@@ -194,11 +241,11 @@ export interface ActiveLyricContext {
   currentLine: LyricLine | null;
   prevLine: LyricLine | null;
   nextLine: LyricLine | null;
-  lineProgress: number; // 0..1 within current line
+  lineProgress: number;
   progressMs: number;
   isPlaying: boolean;
-  beatEnergy: number;   // 0..1 rhythmic pulse
-  spectrum: number[];   // 24 frequency-like bars 0..1
+  beatEnergy: number;
+  spectrum: number[];
   tempo: TempoProfile;
   settings: VisualSettings;
 }
