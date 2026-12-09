@@ -45,6 +45,8 @@ import { CathedralHorizonTheme } from './components/themes/CathedralHorizonTheme
 import { OrbitalMonolithTheme } from './components/themes/OrbitalMonolithTheme';
 import { EclipseGlassTheme } from './components/themes/EclipseGlassTheme';
 import { PhantomPulseTheme } from './components/themes/PhantomPulseTheme';
+import { SolitudeDriftTheme } from './components/themes/SolitudeDriftTheme';
+import { GoldenCadenceTheme } from './components/themes/GoldenCadenceTheme';
 import { ControlDock } from './components/ControlDock';
 import { SpotifyModal } from './components/SpotifyModal';
 
@@ -543,6 +545,10 @@ export const App: React.FC = () => {
         return <EclipseGlassTheme ctx={lyricCtx} />;
       case 'phantom-pulse':
         return <PhantomPulseTheme ctx={lyricCtx} />;
+      case 'solitude-drift':
+        return <SolitudeDriftTheme ctx={lyricCtx} />;
+      case 'golden-cadence':
+        return <GoldenCadenceTheme ctx={lyricCtx} />;
     }
   };
 
@@ -571,6 +577,7 @@ export const App: React.FC = () => {
           activeIndex={activeIndex}
           lineProgress={lineProgress}
           tempo={tempo}
+          motif={primaryLineMotif}
           settings={settings}
           isLightTheme={isLightTheme}
         >

@@ -990,13 +990,34 @@ body,
 .lyra-word-motif {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 10px);
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   pointer-events: none;
   will-change: transform, opacity;
   z-index: 8;
+}
+
+.lyra-word-motif.is-brand-crest {
+  padding: 5px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.lyra-word-motif.tone-ink.is-brand-crest {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.lyra-motif-stem {
+  display: block;
+  width: 1px;
+  height: 7px;
+  margin-top: 2px;
+  background: linear-gradient(180deg, currentColor, transparent);
+  opacity: 0.45;
 }
 
 .lyra-motif-halo {
@@ -2312,6 +2333,224 @@ body,
 
 .phantom-word.is-hero {
   font-size: 1.13em;
+}
+
+/* ==========================================================================
+   THEME T: SOLITUDE DRIFT (Dedicated Slow Ballad / Melancholic Soul Mode)
+   ========================================================================== */
+
+.theme-solitude {
+  background: radial-gradient(ellipse at 50% 35%, rgba(28, 24, 46, 0.36) 0%, rgba(4, 4, 7, 0.78) 74%);
+  padding: 0 10%;
+}
+
+.solitude-moon-wash {
+  position: absolute;
+  width: 68%;
+  height: 54%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(221, 214, 254, 0.22) 0%,
+    rgba(167, 139, 250, 0.06) 50%,
+    transparent 76%
+  );
+  filter: blur(66px);
+  pointer-events: none;
+}
+
+.solitude-emblem {
+  position: absolute;
+  z-index: 1;
+  color: #ddd6fe;
+  filter: drop-shadow(0 0 32px rgba(196, 181, 253, 0.32));
+  pointer-events: none;
+}
+
+.solitude-column {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: 880px;
+  text-align: center;
+  will-change: transform;
+}
+
+.solitude-memory {
+  font-family: var(--font-serif-soft);
+  font-style: italic;
+  font-size: clamp(1.05rem, 1.9vw, 1.55rem);
+  color: rgba(237, 233, 254, 0.65);
+  letter-spacing: 0.03em;
+  filter: blur(1.2px);
+  pointer-events: none;
+}
+
+.solitude-phrase {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.22em 0.36em;
+  font-family: var(--font-serif-soft);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(2.2rem, 5.4vw, 4.9rem);
+  line-height: 1.15;
+  color: #f5f3ff;
+}
+
+.solitude-word {
+  position: relative;
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+.solitude-upcoming {
+  font-family: var(--font-serif-soft);
+  font-size: clamp(0.95rem, 1.45vw, 1.2rem);
+  color: rgba(237, 233, 254, 0.28);
+  letter-spacing: 0.04em;
+}
+
+.solitude-footer {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.24em;
+  color: rgba(221, 214, 254, 0.35);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   THEME Y: GOLDEN CADENCE (Dedicated Mid-Tempo Champagne Dusk Groove Mode)
+   ========================================================================== */
+
+.theme-golden-cadence {
+  background: radial-gradient(ellipse at 50% 42%, rgba(44, 31, 18, 0.36) 0%, rgba(6, 5, 4, 0.78) 76%);
+  padding: 0 9%;
+}
+
+.golden-satin-glow {
+  position: absolute;
+  width: 64%;
+  height: 48%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(234, 179, 108, 0.28) 0%,
+    rgba(180, 120, 58, 0.08) 50%,
+    transparent 75%
+  );
+  filter: blur(58px);
+  pointer-events: none;
+}
+
+.golden-motif-plaque {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 179, 108, 0.35);
+  background: rgba(234, 179, 108, 0.08);
+  color: #f6d5a4;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.26em;
+  pointer-events: none;
+}
+
+.golden-stage {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.3rem;
+  max-width: 90%;
+  will-change: transform, opacity;
+}
+
+.golden-phrase {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.2em 0.34em;
+  text-align: center;
+  font-family: var(--font-editorial);
+  font-weight: 700;
+  font-size: clamp(2.1rem, 5.4vw, 5rem);
+  line-height: 1.1;
+  color: #fff5e6;
+}
+
+.golden-word {
+  position: relative;
+  display: inline-block;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  will-change: transform, opacity, filter;
+}
+
+.golden-word.is-hero {
+  font-size: 1.12em;
+  color: #fde4bd;
+}
+
+.golden-cadence-rail {
+  position: relative;
+  width: min(460px, 68vw);
+  height: 2px;
+  background: rgba(234, 179, 108, 0.22);
+  border-radius: 999px;
+}
+
+.golden-cadence-fill {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(234, 179, 108, 0.4), #fde4bd);
+  border-radius: 999px;
+}
+
+.golden-cadence-dot {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff5e6;
+  box-shadow: 0 0 14px #eab36c;
+  transform: translate(-50%, -50%);
+}
+
+.golden-next {
+  font-family: var(--font-sans);
+  font-size: clamp(0.88rem, 1.3vw, 1.08rem);
+  color: rgba(255, 240, 218, 0.34);
+  letter-spacing: 0.02em;
+}
+
+.golden-meta {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.28em;
+  color: rgba(234, 179, 108, 0.45);
+  white-space: nowrap;
 }
 
 .amber-phrase.is-serif {

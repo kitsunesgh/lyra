@@ -151,7 +151,29 @@ const RAW_DEMOS: Array<{
 [00:27.90]savage rhythm never stops`,
   },
   {
-    recommendedTheme: 'luminance-reveal',
+    recommendedTheme: 'golden-cadence',
+    track: {
+      id: 'demo-brands-groove',
+      name: 'GECE MERCEDES',
+      artist: 'Mert & K',
+      album: 'Siyah Plaka',
+      albumArt: makeVinylArt('#2d251b', '#070504', '#eab36c', 'PLAKA // 34'),
+      durationMs: 36_000,
+      bpm: 104,
+    },
+    lrc: `[00:00.20]Siyah Mercedes parlar gece yollarında
+[00:03.60]Kolunda Rolex zaman durur bu anda
+[00:07.10]Porsche geçer yanımdan rüzgar gibi
+[00:10.60]Dior kokusu kalır (gece boyu)
+[00:14.10]BMW sokakta ses getirir yine
+[00:17.60]Ferrari kırmızısı yanar gözlerimde
+[00:21.10]Ayağında Nike adımlar keskin
+[00:24.60]Audi ışıkları böler karanlığı
+[00:28.20](sadece biz kaldık)
+[00:31.50]Türkiye semasında yıldızlar bizim`,
+  },
+  {
+    recommendedTheme: 'solitude-drift',
     track: {
       id: 'demo-exit',
       name: 'Exit Music (Nocturne)',

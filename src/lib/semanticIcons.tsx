@@ -1,7 +1,9 @@
 import React from 'react';
 import { WordSegment } from '../types';
+import { BRAND_RULES, BrandLogoId, BrandLogoSvg, isBrandMotif } from './brandLogos';
 
 export type SemanticMotifId =
+  | BrandLogoId
   | 'crown'
   | 'glock'
   | 'horns'
@@ -1138,6 +1140,13 @@ const MOTIF_RULES: MotifRule[] = [
   },
 ];
 
+const COMPILED_BRAND_RULES = BRAND_RULES.map((b) => ({
+  motif: b.id as SemanticMotifId,
+  label: b.label,
+  exactSet: new Set(b.exact.map((w) => w.toLocaleLowerCase('tr-TR'))),
+  stems: (b.stems ?? []).map((s) => s.toLocaleLowerCase('tr-TR')),
+}));
+
 const COMPILED_RULES = MOTIF_RULES.map((rule) => ({
   motif: rule.motif,
   label: rule.label,
@@ -1177,6 +1186,24 @@ export function findLineMotifs(words: WordSegment[]): WordMotifMatch[] {
     const prevCleaned = wordIndex > 0 ? cleanedWords[wordIndex - 1] : '';
     const nextCleaned = wordIndex + 1 < cleanedWords.length ? cleanedWords[wordIndex + 1] : '';
     const hasExclamation = /[!?,]/.test(word.text) || (wordIndex === 0 && words.length > 1 && /[!]/.test(words[1].text));
+
+    // 1. Check brand & model logos first (e.g., Mercedes, BMW, Ferrari, Rolex, Dior, Nike, PS5)
+    let matchedBrand = false;
+    for (const brand of COMPILED_BRAND_RULES) {
+      if (usedMotifs.has(brand.motif)) continue;
+      const isExact = brand.exactSet.has(cleaned);
+      const isStem =
+        !isExact &&
+        cleaned.length >= 4 &&
+        brand.stems.some((stem) => stem.length >= 4 && cleaned.startsWith(stem));
+      if (isExact || isStem) {
+        usedMotifs.add(brand.motif);
+        matches.push({ wordIndex, motif: brand.motif, label: brand.label });
+        matchedBrand = true;
+        break;
+      }
+    }
+    if (matchedBrand) return;
 
     for (const rule of COMPILED_RULES) {
       if (usedMotifs.has(rule.motif)) continue;
@@ -1235,6 +1262,10 @@ export const SemanticIcon: React.FC<SemanticIconProps> = ({
   className = '',
   strokeWidth = 1.85,
 }) => {
+  if (isBrandMotif(motif)) {
+    return <BrandLogoSvg id={motif} size={size} className={className} strokeWidth={strokeWidth} />;
+  }
+
   const common = {
     width: size,
     height: size,

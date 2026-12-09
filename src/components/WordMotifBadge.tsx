@@ -1,5 +1,6 @@
 import React from 'react';
 import { SemanticIcon, SemanticMotifId } from '../lib/semanticIcons';
+import { isBrandMotif } from '../lib/brandLogos';
 import { easeOutQuint } from '../lib/choreography';
 
 interface WordMotifBadgeProps {
@@ -13,8 +14,9 @@ interface WordMotifBadgeProps {
 }
 
 /**
- * Bold, unmistakable floating editorial vector icon perched right above a matched
- * lyric word with luminous halo disc, spring-pop arrival, and rhythmic beat swell.
+ * Editorial floating vector crest anchored cleanly above a matched lyric word
+ * with a glowing radial halo, subtle hairline connector, and crisp spring arrival.
+ * Brand/model logos (Mercedes, Rolex, Ferrari, Nike, etc.) get an extra luxury crest ring.
  */
 export const WordMotifBadge: React.FC<WordMotifBadgeProps> = ({
   motif,
@@ -26,17 +28,17 @@ export const WordMotifBadge: React.FC<WordMotifBadgeProps> = ({
 }) => {
   const clamped = Math.max(0, Math.min(1, revealProgress));
   const t = easeOutQuint(clamped);
-  // Subtle athletic spring overshoot on initial pop (0.35 -> 1.18 -> 1.0)
-  const popOvershoot = clamped < 0.4 ? Math.sin((clamped / 0.4) * Math.PI) * 0.22 : 0;
-  const floatY = Math.sin(progressMs * 0.0052) * 3.8;
-  const tilt = Math.cos(progressMs * 0.0036) * 5.5;
-  const scale = 0.42 + t * 0.58 + popOvershoot + beatEnergy * 0.14;
-  const riseY = (1 - t) * 20 + floatY;
-  const actualSize = Math.max(40, Math.round(size * 1.45));
+  const popOvershoot = clamped < 0.38 ? Math.sin((clamped / 0.38) * Math.PI) * 0.2 : 0;
+  const floatY = Math.sin(progressMs * 0.0046) * 3.0;
+  const isBrand = isBrandMotif(motif);
+  const tilt = isBrand ? Math.cos(progressMs * 0.0025) * 2.2 : Math.cos(progressMs * 0.0034) * 4.8;
+  const scale = 0.45 + t * 0.55 + popOvershoot + beatEnergy * 0.12;
+  const riseY = (1 - t) * 18 + floatY;
+  const actualSize = Math.max(40, Math.round(size * (isBrand ? 1.52 : 1.42)));
 
   return (
     <span
-      className={`lyra-word-motif tone-${tone}`}
+      className={`lyra-word-motif tone-${tone} ${isBrand ? 'is-brand-crest' : ''}`}
       style={{
         opacity: Math.max(0, Math.min(1, t * 1.25)),
         transform: `translate(-50%, ${riseY.toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`,
@@ -44,7 +46,8 @@ export const WordMotifBadge: React.FC<WordMotifBadgeProps> = ({
       aria-hidden="true"
     >
       <span className="lyra-motif-halo" />
-      <SemanticIcon motif={motif} size={actualSize} strokeWidth={1.9} />
+      <SemanticIcon motif={motif} size={actualSize} strokeWidth={isBrand ? 1.75 : 1.9} />
+      <span className="lyra-motif-stem" />
     </span>
   );
 };

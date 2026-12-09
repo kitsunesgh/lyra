@@ -1,4 +1,6 @@
+import { TempoProfile } from '../types';
 import { easeInOutSine, easeOutQuint } from './choreography';
+import { SemanticMotifId } from './semanticIcons';
 
 export type CinematicTransitionId =
   | 'whip-left'
@@ -22,31 +24,54 @@ export type CinematicTransitionId =
   | 'horizon-curtain-down'
   | 'orbital-yaw-left'
   | 'orbital-yaw-right'
-  | 'whisper-mist-evaporate';
+  | 'whisper-mist-evaporate'
+  | 'silk-breath-dissolve'
+  | 'moonlight-drift-up'
+  | 'velvet-focus-pull'
+  | 'pendulum-glide-left'
+  | 'pendulum-glide-right'
+  | 'horizon-float-out';
 
-export const CINEMATIC_TRANSITIONS: CinematicTransitionId[] = [
-  'whip-left',
-  'vertigo-dolly-zoom',
-  'zoom-through',
-  'prism-split-refract',
-  'diagonal-slash-tr',
-  'cathedral-pullback',
-  'whip-right',
-  'orbital-yaw-left',
-  'tilt-3d-swing-y',
-  'horizon-curtain-up',
-  'crane-lift',
-  'anamorphic-stretch',
+const SLOW_TRANSITIONS: CinematicTransitionId[] = [
+  'silk-breath-dissolve',
+  'moonlight-drift-up',
+  'velvet-focus-pull',
   'whisper-mist-evaporate',
-  'zoom-pull',
-  'orbital-yaw-right',
-  'roll-cw',
-  'diagonal-slash-br',
-  'horizon-curtain-down',
-  'tilt-3d-flip-x',
-  'crane-drop',
   'bokeh-bloom-dissolve',
+  'cathedral-pullback',
+  'horizon-float-out',
+  'horizon-curtain-up',
+  'horizon-curtain-down',
+];
+
+const GROOVE_TRANSITIONS: CinematicTransitionId[] = [
+  'pendulum-glide-left',
+  'pendulum-glide-right',
+  'anamorphic-stretch',
+  'orbital-yaw-left',
+  'orbital-yaw-right',
+  'tilt-3d-swing-y',
+  'tilt-3d-flip-x',
+  'prism-split-refract',
+  'crane-lift',
+  'crane-drop',
+  'zoom-pull',
+  'velvet-focus-pull',
+];
+
+const HYPE_TRANSITIONS: CinematicTransitionId[] = [
+  'whip-left',
+  'whip-right',
+  'zoom-through',
+  'vertigo-dolly-zoom',
+  'diagonal-slash-tr',
+  'diagonal-slash-br',
+  'roll-cw',
   'roll-ccw',
+  'prism-split-refract',
+  'anamorphic-stretch',
+  'zoom-pull',
+  'tilt-3d-swing-y',
 ];
 
 function hashSeed(index: number, key: string): number {
@@ -58,14 +83,79 @@ function hashSeed(index: number, key: string): number {
 }
 
 /**
- * Deterministically picks one of 22 smooth cinematic transitions per lyric line,
- * ensuring consecutive lines never repeat the exact same transition vector.
+ * Music-coordinated transition picker (28 transitions total):
+ * Instead of random selection, coordinates transitions with the live song tempo
+ * (slow ballad vs mid-tempo groove vs hype rock-drop) AND semantic lyric meaning
+ * (rising/wings -> upward lift, cars/brands -> velocity whip, rain/deep -> downward veil,
+ * cathedral/space -> deep orbital pullback).
  */
-export function pickCinematicTransition(activeIndex: number, key: string): CinematicTransitionId {
-  const n = CINEMATIC_TRANSITIONS.length;
-  const idx = (hashSeed(activeIndex, key) + activeIndex * 5) % n;
-  const prevIdx = (hashSeed(Math.max(0, activeIndex - 1), 'prev') + Math.max(0, activeIndex - 1) * 5) % n;
-  return CINEMATIC_TRANSITIONS[idx === prevIdx ? (idx + 1) % n : idx];
+export function pickCinematicTransition(
+  activeIndex: number,
+  key: string,
+  tempo?: TempoProfile,
+  motif?: SemanticMotifId,
+): CinematicTransitionId {
+  // 1. Semantic lyric coordination when a vivid directional/spatial motif is present
+  if (motif) {
+    if (
+      motif === 'wings' ||
+      motif === 'plane' ||
+      motif === 'rocket-boost' ||
+      motif === 'lantern-sky' ||
+      motif === 'halo' ||
+      motif === 'feather-fall'
+    ) {
+      return activeIndex % 2 === 0 ? 'moonlight-drift-up' : 'crane-lift';
+    }
+    if (
+      motif === 'rain' ||
+      motif === 'broken-heart' ||
+      motif === 'ocean-deep' ||
+      motif === 'eye-tear' ||
+      motif === 'snow'
+    ) {
+      return activeIndex % 2 === 0 ? 'horizon-curtain-down' : 'crane-drop';
+    }
+    if (
+      motif === 'speed' ||
+      motif === 'brand-mercedes' ||
+      motif === 'brand-bmw' ||
+      motif === 'brand-porsche' ||
+      motif === 'brand-ferrari' ||
+      motif === 'brand-lambo' ||
+      motif === 'brand-audi' ||
+      motif === 'brand-bugatti' ||
+      motif === 'brand-mclaren' ||
+      motif === 'brand-f1'
+    ) {
+      return activeIndex % 2 === 0 ? 'whip-left' : 'whip-right';
+    }
+    if (
+      motif === 'cathedral' ||
+      motif === 'monolith' ||
+      motif === 'planet' ||
+      motif === 'blackhole' ||
+      motif === 'nebula'
+    ) {
+      return activeIndex % 2 === 0 ? 'cathedral-pullback' : 'orbital-yaw-left';
+    }
+    if (motif === 'prism' || motif === 'diamond' || motif === 'crystal-shard' || motif === 'stained-glass') {
+      return 'prism-split-refract';
+    }
+  }
+
+  // 2. Tempo & phase coordinated pool
+  const pool =
+    tempo?.phase === 'drop' || tempo?.vibe === 'hype'
+      ? HYPE_TRANSITIONS
+      : tempo?.phase === 'calm' || tempo?.vibe === 'slow'
+        ? SLOW_TRANSITIONS
+        : GROOVE_TRANSITIONS;
+
+  const n = pool.length;
+  const idx = (hashSeed(activeIndex, key) + activeIndex * 3) % n;
+  const prevIdx = (hashSeed(Math.max(0, activeIndex - 1), 'prev') + Math.max(0, activeIndex - 1) * 3) % n;
+  return pool[idx === prevIdx ? (idx + 1) % n : idx];
 }
 
 export interface TransitionFrame {
@@ -75,8 +165,7 @@ export interface TransitionFrame {
 }
 
 /**
- * Evaluates silky GPU transform + optical blur + opacity for any of the 22
- * After Effects / A24 cinema transitions.
+ * Evaluates silky GPU transform + optical blur + opacity across all 28 transitions.
  */
 export function evaluateCinematicTransition(
   id: CinematicTransitionId,
@@ -136,6 +225,18 @@ export function evaluateCinematicTransition(
         return { transform: `perspective(1000px) rotateY(${(-e * 32 * amp).toFixed(2)}deg) translate3d(${(e * 110 * amp).toFixed(1)}px, 0, ${(-e * 120).toFixed(1)}px)`, blur: e * 15, opacity };
       case 'whisper-mist-evaporate':
         return { transform: `translate3d(0, ${(-e * 34 * amp).toFixed(1)}px, 0) scale(${(1 + e * 0.26 * amp).toFixed(3)})`, blur: e * 24, opacity: Math.max(0, 1 - e * 1.25) };
+      case 'silk-breath-dissolve':
+        return { transform: `scale(${(1 + e * 0.08 * amp).toFixed(3)})`, blur: e * 16, opacity: Math.max(0, 1 - e * 1.1) };
+      case 'moonlight-drift-up':
+        return { transform: `translate3d(0, ${(-e * 48 * amp).toFixed(1)}px, 0) scale(${(1 - e * 0.05).toFixed(3)})`, blur: e * 14, opacity };
+      case 'velvet-focus-pull':
+        return { transform: `translate3d(0, 0, ${(-e * 70 * amp).toFixed(1)}px) scale(${(1 - e * 0.1 * amp).toFixed(3)})`, blur: e * 20, opacity };
+      case 'pendulum-glide-left':
+        return { transform: `translate3d(${(-e * 95 * amp).toFixed(1)}px, ${(Math.sin(e * Math.PI) * 16).toFixed(1)}px, 0) rotate(${(-e * 3.5).toFixed(1)}deg)`, blur: e * 12, opacity };
+      case 'pendulum-glide-right':
+        return { transform: `translate3d(${(e * 95 * amp).toFixed(1)}px, ${(Math.sin(e * Math.PI) * 16).toFixed(1)}px, 0) rotate(${(e * 3.5).toFixed(1)}deg)`, blur: e * 12, opacity };
+      case 'horizon-float-out':
+        return { transform: `translate3d(0, ${(e * 26 * amp).toFixed(1)}px, ${(-e * 120).toFixed(1)}px) scale(${(1 - e * 0.16 * amp).toFixed(3)})`, blur: e * 15, opacity };
     }
   } else {
     const e = easeOutQuint(p);
@@ -188,6 +289,18 @@ export function evaluateCinematicTransition(
         return { transform: `perspective(1000px) rotateY(${(rem * 30 * amp).toFixed(2)}deg) translate3d(${(-rem * 105 * amp).toFixed(1)}px, 0, ${(-rem * 110).toFixed(1)}px)`, blur: rem * 12, opacity };
       case 'whisper-mist-evaporate':
         return { transform: `translate3d(0, ${(rem * 28 * amp).toFixed(1)}px, 0) scale(${(1 - rem * 0.14 * amp).toFixed(3)})`, blur: rem * 19, opacity };
+      case 'silk-breath-dissolve':
+        return { transform: `scale(${(1 - rem * 0.06 * amp).toFixed(3)})`, blur: rem * 13, opacity };
+      case 'moonlight-drift-up':
+        return { transform: `translate3d(0, ${(rem * 44 * amp).toFixed(1)}px, 0)`, blur: rem * 11, opacity };
+      case 'velvet-focus-pull':
+        return { transform: `translate3d(0, 0, ${(rem * 58 * amp).toFixed(1)}px) scale(${(1 + rem * 0.08 * amp).toFixed(3)})`, blur: rem * 16, opacity };
+      case 'pendulum-glide-left':
+        return { transform: `translate3d(${(rem * 88 * amp).toFixed(1)}px, ${(Math.sin(rem * Math.PI) * 14).toFixed(1)}px, 0) rotate(${(rem * 3).toFixed(1)}deg)`, blur: rem * 10, opacity };
+      case 'pendulum-glide-right':
+        return { transform: `translate3d(${(-rem * 88 * amp).toFixed(1)}px, ${(Math.sin(rem * Math.PI) * 14).toFixed(1)}px, 0) rotate(${(-rem * 3).toFixed(1)}deg)`, blur: rem * 10, opacity };
+      case 'horizon-float-out':
+        return { transform: `translate3d(0, ${(-rem * 24 * amp).toFixed(1)}px, ${(-rem * 100).toFixed(1)}px) scale(${(1 - rem * 0.12 * amp).toFixed(3)})`, blur: rem * 12, opacity };
     }
   }
 }

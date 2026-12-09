@@ -12,7 +12,9 @@ export type ThemeId =
   | 'cathedral-horizon'
   | 'orbital-monolith'
   | 'eclipse-glass'
-  | 'phantom-pulse';
+  | 'phantom-pulse'
+  | 'solitude-drift'
+  | 'golden-cadence';
 
 export type AspectMode = 'full' | '16:9' | '4:3';
 
@@ -231,6 +233,24 @@ export const THEMES: ThemeMeta[] = [
     tagline: 'Concentric water-ripple vocal echoes & bioluminescent horizon pulse',
     defaultAspect: '16:9',
     accent: '#5eead4',
+  },
+  {
+    id: 'solitude-drift',
+    name: 'Solitude',
+    shortName: 'Solitude',
+    hotkey: 'T',
+    tagline: 'Dedicated slow-ballad moonlight drift with fading memory trace',
+    defaultAspect: '16:9',
+    accent: '#c4b5fd',
+  },
+  {
+    id: 'golden-cadence',
+    name: 'Golden Cadence',
+    shortName: 'Cadence',
+    hotkey: 'Y',
+    tagline: 'Mid-tempo champagne dusk groove with live vocal cadence needle',
+    defaultAspect: '16:9',
+    accent: '#eab36c',
   },
 ];
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { SemanticMotifId } from '../lib/semanticIcons';
+import { isBrandMotif } from '../lib/brandLogos';
 import { TempoProfile } from '../types';
 
 type LoopKind =
@@ -72,6 +73,29 @@ function motifToLoop(motif: SemanticMotifId | undefined, activeIndex: number, ph
   if (!motif) {
     if (phase === 'drop') return 'warp';
     return FALLBACK_CALM_LOOPS[Math.abs(activeIndex) % FALLBACK_CALM_LOOPS.length];
+  }
+
+  if (isBrandMotif(motif)) {
+    if (
+      motif === 'brand-mercedes' ||
+      motif === 'brand-bmw' ||
+      motif === 'brand-audi' ||
+      motif === 'brand-porsche' ||
+      motif === 'brand-ferrari' ||
+      motif === 'brand-lambo' ||
+      motif === 'brand-bugatti' ||
+      motif === 'brand-mclaren' ||
+      motif === 'brand-mustang' ||
+      motif === 'brand-dodge' ||
+      motif === 'brand-f1'
+    ) {
+      return 'warp';
+    }
+    if (motif === 'brand-nasa' || motif === 'brand-tesla') return 'orbit-saturn';
+    if (motif === 'brand-spotify' || motif === 'brand-youtube' || motif === 'brand-apple' || motif === 'brand-playstation') {
+      return 'sonic';
+    }
+    return 'glint';
   }
 
   switch (motif) {
@@ -277,6 +301,8 @@ function motifToLoop(motif: SemanticMotifId | undefined, activeIndex: number, ph
       return 'biolum-spores';
     case 'vinyl-wave':
       return 'magnetic-field';
+    default:
+      return 'aurora';
   }
 }
 
