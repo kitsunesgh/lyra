@@ -94,6 +94,8 @@ export const App: React.FC = () => {
     isSpotifyAuthenticated() ? 'spotify' : 'demo',
   );
   const [spotifyConnected, setSpotifyConnected] = useState<boolean>(isSpotifyAuthenticated);
+  const [spotifyStatus, setSpotifyStatus] = useState<'active' | 'idle' | 'ad' | 'forbidden' | 'error'>('idle');
+  const [spotifyErrorMsg, setSpotifyErrorMsg] = useState<string | null>(null);
   const [spotifyModalOpen, setSpotifyModalOpen] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -136,27 +138,23 @@ export const App: React.FC = () => {
     }, 3200);
   }, []);
 
-  // Handle Spotify OAuth PKCE callback on page load
+  // Handle Spotify OAuth PKCE callback on page load (StrictMode-safe via singleton promise)
   useEffect(() => {
-    let active = true;
     handleSpotifyCallback().then((res) => {
-      if (!active) return;
       if (res.connected) {
         setSpotifyConnected(true);
         setSource('spotify');
         setAuthError(null);
-        flashNote('Connected to Spotify');
+        setSpotifyErrorMsg(null);
+        flashNote('Spotify bağlandı');
       } else if (res.error) {
         setAuthError(res.error);
         setSpotifyModalOpen(true);
       }
     });
-    return () => {
-      active = false;
-    };
   }, [flashNote]);
 
-  // Spotify live polling loop (drift-compensated, rate-limit safe)
+  // Spotify live polling loop (drift-compensated, rate-limit safe, diagnostic-aware)
   useEffect(() => {
     if (source !== 'spotify' || !spotifyConnected) return;
 
@@ -171,7 +169,8 @@ export const App: React.FC = () => {
         if (snap.authExpired) {
           setSpotifyConnected(false);
           setSource('demo');
-          setAuthError('Spotify session expired. Please reconnect.');
+          setAuthError('Spotify oturumu sona erdi. Lütfen tekrar bağlan.');
+          setSpotifyModalOpen(true);
           return;
         }
 
@@ -180,11 +179,15 @@ export const App: React.FC = () => {
           return;
         }
 
+        setSpotifyStatus(snap.status);
+        setSpotifyErrorMsg(snap.errorMessage ?? null);
+
         if (snap.track) {
           const isNewTrack = snap.track.id !== lastTrackIdRef.current;
           if (isNewTrack) {
             lastTrackIdRef.current = snap.track.id;
             setTrack(snap.track);
+            setLines([]);
             setLyricStatus('loading');
             fetchLyricsForTrack(snap.track).then((bundle) => {
               if (cancelled || lastTrackIdRef.current !== snap.track?.id) return;
@@ -223,7 +226,7 @@ export const App: React.FC = () => {
       }
 
       if (!cancelled) {
-        timeoutId = window.setTimeout(poll, 2400);
+        timeoutId = window.setTimeout(poll, 1600);
       }
     };
 
@@ -503,6 +506,35 @@ export const App: React.FC = () => {
   };
 
   const renderTheme = (themeId: ThemeId) => {
+    if (source === 'spotify' && spotifyStatus !== 'active') {
+      return (
+        <div className={`theme-stage theme-empty ${isLightTheme ? 'is-light' : ''}`}>
+          <div className="empty-title">
+            {spotifyStatus === 'forbidden'
+              ? 'SPOTIFY 403 YETKİ HATASI'
+              : spotifyStatus === 'ad'
+                ? 'SPOTIFY REKLAM'
+                : 'SPOTIFY BAĞLI — ŞARKI BEKLENİYOR'}
+          </div>
+          <div className="empty-sub">
+            {spotifyErrorMsg ||
+              (spotifyStatus === 'ad'
+                ? 'ŞARKI BAŞLADIĞINDA SÖZLER OTOMATİK SENKRONLANACAK'
+                : "SPOTIFY'DA HERHANGİ BİR ŞARKI BAŞLAT")}
+          </div>
+        </div>
+      );
+    }
+
+    if (lyricStatus === 'loading' && lines.length === 0) {
+      return (
+        <div className={`theme-stage theme-empty ${isLightTheme ? 'is-light' : ''}`}>
+          <div className="empty-title">{track.name.toUpperCase()}</div>
+          <div className="empty-sub">ŞARKI SÖZLERİ SENKRONLANIYOR…</div>
+        </div>
+      );
+    }
+
     if (lyricStatus === 'instrumental' || (lyricStatus === 'not-found' && lines.length === 0)) {
       return (
         <div className={`theme-stage theme-empty ${isLightTheme ? 'is-light' : ''}`}>

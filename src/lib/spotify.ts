@@ -45,6 +45,7 @@ export function disconnectSpotify(): void {
   localStorage.removeItem(STORAGE_KEYS.accessToken);
   localStorage.removeItem(STORAGE_KEYS.refreshToken);
   localStorage.removeItem(STORAGE_KEYS.expiresAt);
+  localStorage.removeItem(STORAGE_KEYS.verifier);
   sessionStorage.removeItem(STORAGE_KEYS.verifier);
 }
 
@@ -74,6 +75,7 @@ export async function redirectToSpotifyAuth(clientIdInput?: string): Promise<voi
   setStoredClientId(clientId);
 
   const verifier = generateRandomString(64);
+  localStorage.setItem(STORAGE_KEYS.verifier, verifier);
   sessionStorage.setItem(STORAGE_KEYS.verifier, verifier);
   const challenge = await generateCodeChallenge(verifier);
 
@@ -84,67 +86,81 @@ export async function redirectToSpotifyAuth(clientIdInput?: string): Promise<voi
     code_challenge_method: 'S256',
     code_challenge: challenge,
     scope: SCOPES,
+    show_dialog: 'true',
   });
 
   window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
 }
 
-export async function handleSpotifyCallback(): Promise<{ connected: boolean; error?: string }> {
-  const url = new URL(window.location.href);
-  const error = url.searchParams.get('error');
-  const code = url.searchParams.get('code');
+// Singleton promise prevents React 19 StrictMode double-effect from wiping ?code or losing auth state!
+let inflightCallback: Promise<{ connected: boolean; error?: string }> | null = null;
 
-  if (error) {
+export function handleSpotifyCallback(): Promise<{ connected: boolean; error?: string }> {
+  if (inflightCallback) return inflightCallback;
+
+  inflightCallback = (async () => {
+    const url = new URL(window.location.href);
+    const error = url.searchParams.get('error');
+    const code = url.searchParams.get('code');
+
+    if (error) {
+      window.history.replaceState({}, document.title, '/');
+      return { connected: false, error: `Spotify auth declined: ${error}` };
+    }
+
+    if (!code) {
+      return { connected: isSpotifyAuthenticated() };
+    }
+
+    const clientId = getStoredClientId();
+    const verifier =
+      localStorage.getItem(STORAGE_KEYS.verifier) ||
+      sessionStorage.getItem(STORAGE_KEYS.verifier);
+
     window.history.replaceState({}, document.title, '/');
-    return { connected: false, error: `Spotify auth declined: ${error}` };
-  }
 
-  if (!code) {
-    return { connected: false };
-  }
+    if (!clientId || !verifier) {
+      return {
+        connected: false,
+        error: 'PKCE oturum bilgisi eksik (127.0.0.1 üzerinden tekrar Connect Spotify yap).',
+      };
+    }
 
-  const clientId = getStoredClientId();
-  const verifier = sessionStorage.getItem(STORAGE_KEYS.verifier);
-  window.history.replaceState({}, document.title, '/');
+    const body = new URLSearchParams({
+      client_id: clientId,
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: getRedirectUri(),
+      code_verifier: verifier,
+    });
 
-  if (!clientId || !verifier) {
-    return {
-      connected: false,
-      error: 'Missing PKCE session state. Please try connecting to Spotify again.',
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      return {
+        connected: false,
+        error: `Spotify token hatası (${res.status}). Dashboard Redirect URI: ${getRedirectUri()} kontrol et. ${errText.slice(0, 140)}`,
+      };
+    }
+
+    const data = (await res.json()) as {
+      access_token: string;
+      refresh_token?: string;
+      expires_in: number;
     };
-  }
 
-  const body = new URLSearchParams({
-    client_id: clientId,
-    grant_type: 'authorization_code',
-    code,
-    redirect_uri: getRedirectUri(),
-    code_verifier: verifier,
-  });
+    storeTokens(data.access_token, data.refresh_token, data.expires_in);
+    localStorage.removeItem(STORAGE_KEYS.verifier);
+    sessionStorage.removeItem(STORAGE_KEYS.verifier);
+    return { connected: true };
+  })();
 
-  const res = await fetch('https://accounts.spotify.com/api/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    return {
-      connected: false,
-      error: `Token exchange failed (${res.status}). Check your Redirect URI in Spotify Dashboard. ${errText.slice(0, 120)}`,
-    };
-  }
-
-  const data = (await res.json()) as {
-    access_token: string;
-    refresh_token?: string;
-    expires_in: number;
-  };
-
-  storeTokens(data.access_token, data.refresh_token, data.expires_in);
-  sessionStorage.removeItem(STORAGE_KEYS.verifier);
-  return { connected: true };
+  return inflightCallback;
 }
 
 function storeTokens(accessToken: string, refreshToken: string | undefined, expiresIn: number): void {
@@ -205,6 +221,8 @@ export interface SpotifyPlaybackSnapshot {
   fetchedAt: number;
   retryAfterMs?: number;
   authExpired?: boolean;
+  status: 'active' | 'idle' | 'ad' | 'forbidden' | 'error';
+  errorMessage?: string;
 }
 
 interface SpotifyApiTrackItem {
@@ -226,67 +244,30 @@ interface SpotifyCurrentlyPlayingResponse {
   item: SpotifyApiTrackItem | null;
 }
 
-export async function fetchSpotifyCurrentlyPlaying(): Promise<SpotifyPlaybackSnapshot> {
-  const token = await getValidAccessToken();
-  if (!token) {
-    return {
-      track: null,
-      progressMs: 0,
-      isPlaying: false,
-      fetchedAt: performance.now(),
-      authExpired: true,
-    };
-  }
-
-  const startedAt = performance.now();
-  const res = await fetch('https://api.spotify.com/v1/me/player/currently-playing', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (res.status === 401) {
-    const refreshed = await refreshAccessToken();
-    if (!refreshed) {
-      return {
-        track: null,
-        progressMs: 0,
-        isPlaying: false,
-        fetchedAt: performance.now(),
-        authExpired: true,
-      };
-    }
-    return fetchSpotifyCurrentlyPlaying();
-  }
-
-  if (res.status === 429) {
-    const retrySec = Number(res.headers.get('Retry-After') || '5');
-    return {
-      track: null,
-      progressMs: 0,
-      isPlaying: false,
-      fetchedAt: performance.now(),
-      retryAfterMs: retrySec * 1000,
-    };
-  }
-
-  if (res.status === 204 || !res.ok) {
-    return {
-      track: null,
-      progressMs: 0,
-      isPlaying: false,
-      fetchedAt: performance.now(),
-    };
-  }
-
-  const data = (await res.json()) as SpotifyCurrentlyPlayingResponse;
-  const finishedAt = performance.now();
+function parsePlaybackResponse(
+  data: SpotifyCurrentlyPlayingResponse,
+  startedAt: number,
+  finishedAt: number,
+): SpotifyPlaybackSnapshot {
   const halfLatency = (finishedAt - startedAt) / 2;
 
-  if (!data.item || data.currently_playing_type === 'ad') {
+  if (data.currently_playing_type === 'ad') {
     return {
       track: null,
       progressMs: 0,
       isPlaying: false,
       fetchedAt: finishedAt,
+      status: 'ad',
+    };
+  }
+
+  if (!data.item) {
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: finishedAt,
+      status: 'idle',
     };
   }
 
@@ -309,7 +290,98 @@ export async function fetchSpotifyCurrentlyPlaying(): Promise<SpotifyPlaybackSna
     progressMs: Math.max(0, (data.progress_ms ?? 0) + (data.is_playing ? halfLatency : 0)),
     isPlaying: Boolean(data.is_playing),
     fetchedAt: finishedAt,
+    status: 'active',
   };
+}
+
+export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<SpotifyPlaybackSnapshot> {
+  const token = await getValidAccessToken();
+  if (!token) {
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: performance.now(),
+      authExpired: true,
+      status: 'error',
+    };
+  }
+
+  const startedAt = performance.now();
+  let res = await fetch(
+    'https://api.spotify.com/v1/me/player/currently-playing?additional_types=track',
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+
+  if (res.status === 401 && !retried) {
+    const refreshed = await refreshAccessToken();
+    if (!refreshed) {
+      return {
+        track: null,
+        progressMs: 0,
+        isPlaying: false,
+        fetchedAt: performance.now(),
+        authExpired: true,
+        status: 'error',
+      };
+    }
+    return fetchSpotifyCurrentlyPlaying(true);
+  }
+
+  if (res.status === 403) {
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: performance.now(),
+      status: 'forbidden',
+      errorMessage:
+        'Spotify 403: Developer Dashboard > Settings > User Management bölümüne Spotify e-postanı ekle.',
+    };
+  }
+
+  if (res.status === 429) {
+    const retrySec = Number(res.headers.get('Retry-After') || '5');
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: performance.now(),
+      retryAfterMs: retrySec * 1000,
+      status: 'error',
+    };
+  }
+
+  // Fallback to /v1/me/player if currently-playing returns 204 (e.g. paused track on another device)
+  if (res.status === 204) {
+    res = await fetch('https://api.spotify.com/v1/me/player?additional_types=track', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+
+  if (res.status === 204) {
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: performance.now(),
+      status: 'idle',
+    };
+  }
+
+  if (!res.ok) {
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: performance.now(),
+      status: 'error',
+      errorMessage: `Spotify API hatası (${res.status})`,
+    };
+  }
+
+  const data = (await res.json()) as SpotifyCurrentlyPlayingResponse;
+  return parsePlaybackResponse(data, startedAt, performance.now());
 }
 
 export async function controlSpotifyPlayback(
