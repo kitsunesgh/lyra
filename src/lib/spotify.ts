@@ -69,7 +69,9 @@ export function disconnectSpotify(): void {
   localStorage.removeItem(STORAGE_KEYS.refreshToken);
   localStorage.removeItem(STORAGE_KEYS.expiresAt);
   localStorage.removeItem(STORAGE_KEYS.verifier);
+  localStorage.removeItem(STORAGE_KEYS.cooldownUntil);
   sessionStorage.removeItem(STORAGE_KEYS.verifier);
+  consecutive429 = 0;
 }
 
 function generateRandomString(length: number): string {
@@ -95,6 +97,7 @@ export async function redirectToSpotifyAuth(clientIdInput?: string): Promise<voi
   if (!clientId) {
     throw new Error('Please enter your Spotify Client ID first.');
   }
+  disconnectSpotify();
   setStoredClientId(clientId);
 
   const verifier = generateRandomString(64);
