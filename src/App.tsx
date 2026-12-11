@@ -19,8 +19,10 @@ import {
   parsePlainLyrics,
 } from './lib/lyrics';
 import {
+  SpotifyProfile,
   controlSpotifyPlayback,
   fetchSpotifyCurrentlyPlaying,
+  fetchSpotifyProfile,
   fetchSpotifyTrackBpm,
   handleSpotifyCallback,
   isSpotifyAuthenticated,
@@ -94,6 +96,7 @@ export const App: React.FC = () => {
     isSpotifyAuthenticated() ? 'spotify' : 'demo',
   );
   const [spotifyConnected, setSpotifyConnected] = useState<boolean>(isSpotifyAuthenticated);
+  const [spotifyProfile, setSpotifyProfile] = useState<SpotifyProfile | null>(null);
   const [spotifyStatus, setSpotifyStatus] = useState<'active' | 'idle' | 'ad' | 'forbidden' | 'error'>('idle');
   const [spotifyErrorMsg, setSpotifyErrorMsg] = useState<string | null>(null);
   const [spotifyModalOpen, setSpotifyModalOpen] = useState(false);
@@ -153,6 +156,17 @@ export const App: React.FC = () => {
       }
     });
   }, [flashNote]);
+
+  // Fetch signed-in Spotify profile so user can confirm which account is authorized
+  useEffect(() => {
+    if (!spotifyConnected) {
+      setSpotifyProfile(null);
+      return;
+    }
+    fetchSpotifyProfile().then((profile) => {
+      if (profile) setSpotifyProfile(profile);
+    });
+  }, [spotifyConnected]);
 
   // Spotify live polling loop (drift-compensated, rate-limit safe, diagnostic-aware)
   useEffect(() => {
@@ -221,8 +235,11 @@ export const App: React.FC = () => {
           setIsPlaying(false);
           anchorRef.current.isPlaying = false;
         }
-      } catch {
-        // Keep last state silently on transient network blip
+      } catch (err) {
+        setSpotifyStatus('error');
+        setSpotifyErrorMsg(
+          `Bağlantı hatası: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
 
       if (!cancelled) {
@@ -512,11 +529,18 @@ export const App: React.FC = () => {
           <div className="empty-title">
             {spotifyStatus === 'forbidden'
               ? 'SPOTIFY 403 YETKİ HATASI'
-              : spotifyStatus === 'ad'
-                ? 'SPOTIFY REKLAM'
-                : 'SPOTIFY BAĞLI — ŞARKI BEKLENİYOR'}
+              : spotifyStatus === 'error'
+                ? 'SPOTIFY BAĞLANTI / API HATASI'
+                : spotifyStatus === 'ad'
+                  ? 'SPOTIFY REKLAM'
+                  : 'SPOTIFY BAĞLI — ŞARKI BEKLENİYOR'}
           </div>
-          <div className="empty-sub">
+          {spotifyProfile && (
+            <div className="empty-sub" style={{ opacity: 0.78, marginTop: '0.2rem' }}>
+              HESAP: {spotifyProfile.displayName.toUpperCase()} ({spotifyProfile.id})
+            </div>
+          )}
+          <div className="empty-sub" style={{ maxWidth: '640px', textAlign: 'center', lineHeight: 1.7 }}>
             {spotifyErrorMsg ||
               (spotifyStatus === 'ad'
                 ? 'ŞARKI BAŞLADIĞINDA SÖZLER OTOMATİK SENKRONLANACAK'

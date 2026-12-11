@@ -214,6 +214,38 @@ async function getValidAccessToken(): Promise<string | null> {
   return refreshAccessToken();
 }
 
+export interface SpotifyProfile {
+  id: string;
+  displayName: string;
+  email?: string;
+  product?: string;
+}
+
+export async function fetchSpotifyProfile(): Promise<SpotifyProfile | null> {
+  const token = await getValidAccessToken();
+  if (!token) return null;
+  try {
+    const res = await fetch('https://api.spotify.com/v1/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      id?: string;
+      display_name?: string;
+      email?: string;
+      product?: string;
+    };
+    return {
+      id: data.id || 'unknown',
+      displayName: data.display_name || data.id || 'Spotify User',
+      email: data.email,
+      product: data.product,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export interface SpotifyPlaybackSnapshot {
   track: TrackInfo | null;
   progressMs: number;
@@ -222,7 +254,10 @@ export interface SpotifyPlaybackSnapshot {
   retryAfterMs?: number;
   authExpired?: boolean;
   status: 'active' | 'idle' | 'ad' | 'forbidden' | 'error';
+  httpStatus?: number;
   errorMessage?: string;
+  deviceName?: string;
+  isPrivateSession?: boolean;
 }
 
 interface SpotifyApiTrackItem {
@@ -242,6 +277,10 @@ interface SpotifyCurrentlyPlayingResponse {
   progress_ms: number | null;
   currently_playing_type?: string;
   item: SpotifyApiTrackItem | null;
+  device?: {
+    name?: string;
+    is_private_session?: boolean;
+  };
 }
 
 function parsePlaybackResponse(
@@ -258,6 +297,7 @@ function parsePlaybackResponse(
       isPlaying: false,
       fetchedAt: finishedAt,
       status: 'ad',
+      httpStatus: 200,
     };
   }
 
@@ -268,20 +308,29 @@ function parsePlaybackResponse(
       isPlaying: false,
       fetchedAt: finishedAt,
       status: 'idle',
+      httpStatus: 200,
+      deviceName: data.device?.name,
+      isPrivateSession: data.device?.is_private_session,
+      errorMessage: data.device?.is_private_session
+        ? 'Spotify Gizli Oturum (Private Session) açık — kapatırsan şarkı anında gelir.'
+        : `HTTP 200 geldi ama aktif parça boş (tip: ${data.currently_playing_type ?? 'yok'}).`,
     };
   }
 
   const item = data.item;
   const images = item.album?.images ?? [];
   const albumArt = images[0]?.url ?? '';
+  const safeArtists = Array.isArray(item.artists) && item.artists.length > 0
+    ? item.artists.map((a) => a.name).join(', ')
+    : 'Unknown Artist';
 
   const track: TrackInfo = {
-    id: item.id,
-    name: item.name,
-    artist: item.artists.map((a) => a.name).join(', '),
+    id: item.id || `local-${item.name}-${item.duration_ms}`,
+    name: item.name || 'Untitled Track',
+    artist: safeArtists,
     album: item.album?.name ?? '',
     albumArt,
-    durationMs: item.duration_ms,
+    durationMs: item.duration_ms || 180_000,
     externalUrl: item.external_urls?.spotify,
   };
 
@@ -291,6 +340,9 @@ function parsePlaybackResponse(
     isPlaying: Boolean(data.is_playing),
     fetchedAt: finishedAt,
     status: 'active',
+    httpStatus: 200,
+    deviceName: data.device?.name,
+    isPrivateSession: data.device?.is_private_session,
   };
 }
 
@@ -304,14 +356,27 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
       fetchedAt: performance.now(),
       authExpired: true,
       status: 'error',
+      errorMessage: 'Geçerli erişim tokenı yok.',
     };
   }
 
   const startedAt = performance.now();
-  let res = await fetch(
-    'https://api.spotify.com/v1/me/player/currently-playing?additional_types=track',
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
+  let res: Response;
+  try {
+    res = await fetch(
+      'https://api.spotify.com/v1/me/player/currently-playing?additional_types=track,episode',
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+  } catch (err) {
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: performance.now(),
+      status: 'error',
+      errorMessage: `Ağ/Bağlantı hatası (VPN/Proxy/Firewall kontrol et): ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
 
   if (res.status === 401 && !retried) {
     const refreshed = await refreshAccessToken();
@@ -323,20 +388,22 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
         fetchedAt: performance.now(),
         authExpired: true,
         status: 'error',
+        httpStatus: 401,
       };
     }
     return fetchSpotifyCurrentlyPlaying(true);
   }
 
   if (res.status === 403) {
+    const body = await res.text().catch(() => '');
     return {
       track: null,
       progressMs: 0,
       isPlaying: false,
       fetchedAt: performance.now(),
       status: 'forbidden',
-      errorMessage:
-        'Spotify 403: Developer Dashboard > Settings > User Management bölümüne Spotify e-postanı ekle.',
+      httpStatus: 403,
+      errorMessage: `Spotify HTTP 403: ${body.slice(0, 140) || 'Developer Dashboard > Settings > User Management bölümüne Spotify e-postanı ekle.'}`,
     };
   }
 
@@ -349,14 +416,27 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
       fetchedAt: performance.now(),
       retryAfterMs: retrySec * 1000,
       status: 'error',
+      httpStatus: 429,
+      errorMessage: `Spotify hız limiti (HTTP 429) — ${retrySec}sn bekleniyor.`,
     };
   }
 
-  // Fallback to /v1/me/player if currently-playing returns 204 (e.g. paused track on another device)
+  // Fallback to /v1/me/player if currently-playing returns 204
   if (res.status === 204) {
-    res = await fetch('https://api.spotify.com/v1/me/player?additional_types=track', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    try {
+      res = await fetch('https://api.spotify.com/v1/me/player?additional_types=track,episode', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch (err) {
+      return {
+        track: null,
+        progressMs: 0,
+        isPlaying: false,
+        fetchedAt: performance.now(),
+        status: 'error',
+        errorMessage: `Ağ hatası (/me/player): ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
   }
 
   if (res.status === 204) {
@@ -366,17 +446,22 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
       isPlaying: false,
       fetchedAt: performance.now(),
       status: 'idle',
+      httpStatus: 204,
+      errorMessage:
+        'Spotify API HTTP 204 (Boş) döndürdü — 1) Gizli Oturum (Private Session) kapalı mı? 2) Tarayıcıdaki Spotify hesabın ile müzik çaldığın cihazdaki hesap aynı mı? 3) Şarkıyı 1 saniye duraklatıp tekrar başlat.',
     };
   }
 
   if (!res.ok) {
+    const body = await res.text().catch(() => '');
     return {
       track: null,
       progressMs: 0,
       isPlaying: false,
       fetchedAt: performance.now(),
       status: 'error',
-      errorMessage: `Spotify API hatası (${res.status})`,
+      httpStatus: res.status,
+      errorMessage: `Spotify HTTP ${res.status}: ${body.slice(0, 140)}`,
     };
   }
 
