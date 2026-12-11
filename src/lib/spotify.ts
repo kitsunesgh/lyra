@@ -7,9 +7,99 @@ const STORAGE_KEYS = {
   expiresAt: 'lyra_spotify_expires_at',
   verifier: 'lyra_spotify_pkce_verifier',
   cooldownUntil: 'lyra_spotify_cooldown_until',
+  consecutive429: 'lyra_spotify_consecutive_429',
+  profileCache: 'lyra_spotify_profile_cache',
+  snapshotCache: 'lyra_spotify_snapshot_cache',
+  lastRequestAt: 'lyra_spotify_last_req_at',
 };
 
-let consecutive429 = 0;
+const SYNC_CHANNEL_NAME = 'lyra_spotify_sync_v1';
+const PROFILE_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours — zero /v1/me spam on refresh
+const SHARED_SNAPSHOT_FRESH_MS = 4500; // Cross-tab & reload dedupe window
+const AUTO_POLL_PAUSE_THRESHOLD_SEC = 180; // >= 3 min ban pauses auto-polling completely
+
+interface CachedProfile {
+  profile: SpotifyProfile;
+  savedAt: number;
+}
+
+interface CachedSnapshot {
+  snapshot: SpotifyPlaybackSnapshot;
+  savedAtWall: number;
+}
+
+function getSyncChannel(): BroadcastChannel | null {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      return new BroadcastChannel(SYNC_CHANNEL_NAME);
+    }
+  } catch {
+    // BroadcastChannel unavailable
+  }
+  return null;
+}
+
+function broadcastSnapshot(snapshot: SpotifyPlaybackSnapshot): void {
+  const ch = getSyncChannel();
+  if (!ch) return;
+  try {
+    ch.postMessage({ type: 'snapshot', snapshot, sentAtWall: Date.now() });
+  } catch {
+    // Ignore broadcast errors
+  } finally {
+    ch.close();
+  }
+}
+
+export function subscribeSpotifySync(
+  onSnapshot: (snapshot: SpotifyPlaybackSnapshot) => void,
+): () => void {
+  const ch = getSyncChannel();
+  if (!ch) return () => {};
+
+  const handler = (ev: MessageEvent) => {
+    const payload = ev.data as {
+      type?: string;
+      snapshot?: SpotifyPlaybackSnapshot;
+      sentAtWall?: number;
+    };
+    if (payload?.type !== 'snapshot' || !payload.snapshot) return;
+    const elapsed = Math.max(0, Date.now() - (payload.sentAtWall ?? Date.now()));
+    const snap = payload.snapshot;
+    const extrapolatedProgress = snap.track && snap.isPlaying
+      ? Math.min(snap.track.durationMs, snap.progressMs + elapsed)
+      : snap.progressMs;
+    onSnapshot({
+      ...snap,
+      progressMs: extrapolatedProgress,
+      fetchedAt: performance.now(),
+      fromCache: true,
+    });
+  };
+
+  ch.addEventListener('message', handler);
+  return () => {
+    ch.removeEventListener('message', handler);
+    ch.close();
+  };
+}
+
+export function formatCooldownTurkish(ms: number): string {
+  const totalSec = Math.max(1, Math.ceil(ms / 1000));
+  if (totalSec < 60) return `${totalSec} sn`;
+  const hours = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hours > 0) {
+    return mins > 0 ? `${hours} sa ${mins} dk` : `${hours} sa`;
+  }
+  return secs > 0 ? `${mins} dk ${secs} sn` : `${mins} dk`;
+}
+
+function getConsecutive429(): number {
+  const n = Number(localStorage.getItem(STORAGE_KEYS.consecutive429) || '0');
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
 
 export function getSpotifyCooldownMs(): number {
   const until = Number(localStorage.getItem(STORAGE_KEYS.cooldownUntil) || '0');
@@ -17,18 +107,82 @@ export function getSpotifyCooldownMs(): number {
 }
 
 export function clearSpotifyCooldown(): void {
-  consecutive429 = 0;
   localStorage.removeItem(STORAGE_KEYS.cooldownUntil);
+  localStorage.removeItem(STORAGE_KEYS.consecutive429);
 }
 
-function record429Cooldown(retryAfterHeader: string | null): number {
-  consecutive429 = Math.min(consecutive429 + 1, 4);
+export function resetSpotifyRateLimitForManualRetry(): void {
+  clearSpotifyCooldown();
+  localStorage.removeItem(STORAGE_KEYS.snapshotCache);
+  localStorage.removeItem(STORAGE_KEYS.lastRequestAt);
+}
+
+function shouldPauseAutoPoll(remainingMs: number): boolean {
+  return (
+    getConsecutive429() >= 2 ||
+    remainingMs >= AUTO_POLL_PAUSE_THRESHOLD_SEC * 1000
+  );
+}
+
+function record429Cooldown(retryAfterHeader: string | null): {
+  waitMs: number;
+  pauseAutoPoll: boolean;
+} {
+  const nextCount = Math.min(getConsecutive429() + 1, 4);
+  localStorage.setItem(STORAGE_KEYS.consecutive429, String(nextCount));
+
   const headerSec = retryAfterHeader ? Number(retryAfterHeader) : 0;
-  const backoffSec = [15, 30, 60, 120][consecutive429 - 1] ?? 60;
-  const waitSec = Math.max(Number.isFinite(headerSec) && headerSec > 0 ? headerSec : 0, backoffSec);
+  // Safe escalating backoff when browser CORS hides Retry-After: 60s -> 3m -> 10m -> 30m
+  const fallbackSec = [60, 180, 600, 1800][nextCount - 1] ?? 600;
+  const waitSec =
+    Number.isFinite(headerSec) && headerSec > 0
+      ? Math.max(Math.ceil(headerSec) + 2, 15)
+      : fallbackSec;
   const waitMs = waitSec * 1000;
+
   localStorage.setItem(STORAGE_KEYS.cooldownUntil, String(Date.now() + waitMs));
-  return waitMs;
+  localStorage.removeItem(STORAGE_KEYS.snapshotCache);
+
+  const pauseAutoPoll = nextCount >= 2 || waitSec >= AUTO_POLL_PAUSE_THRESHOLD_SEC;
+  return { waitMs, pauseAutoPoll };
+}
+
+function readFreshSharedSnapshot(): SpotifyPlaybackSnapshot | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.snapshotCache);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedSnapshot;
+    const ageMs = Date.now() - parsed.savedAtWall;
+    if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > SHARED_SNAPSHOT_FRESH_MS) {
+      return null;
+    }
+    const snap = parsed.snapshot;
+    const extrapolatedProgress =
+      snap.track && snap.isPlaying
+        ? Math.min(snap.track.durationMs, snap.progressMs + ageMs)
+        : snap.progressMs;
+    return {
+      ...snap,
+      progressMs: extrapolatedProgress,
+      fetchedAt: performance.now(),
+      fromCache: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeSharedSnapshot(snapshot: SpotifyPlaybackSnapshot): void {
+  try {
+    const payload: CachedSnapshot = {
+      snapshot,
+      savedAtWall: Date.now(),
+    };
+    localStorage.setItem(STORAGE_KEYS.snapshotCache, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
+  broadcastSnapshot(snapshot);
 }
 
 const SCOPES = [
@@ -70,8 +224,11 @@ export function disconnectSpotify(): void {
   localStorage.removeItem(STORAGE_KEYS.expiresAt);
   localStorage.removeItem(STORAGE_KEYS.verifier);
   localStorage.removeItem(STORAGE_KEYS.cooldownUntil);
+  localStorage.removeItem(STORAGE_KEYS.consecutive429);
+  localStorage.removeItem(STORAGE_KEYS.profileCache);
+  localStorage.removeItem(STORAGE_KEYS.snapshotCache);
+  localStorage.removeItem(STORAGE_KEYS.lastRequestAt);
   sessionStorage.removeItem(STORAGE_KEYS.verifier);
-  consecutive429 = 0;
 }
 
 function generateRandomString(length: number): string {
@@ -118,7 +275,7 @@ export async function redirectToSpotifyAuth(clientIdInput?: string): Promise<voi
   window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
 }
 
-// Singleton promise prevents React 19 StrictMode double-effect from wiping ?code or losing auth state!
+// Singleton promise prevents React 19 StrictMode double-effect from wiping ?code or losing auth state
 let inflightCallback: Promise<{ connected: boolean; error?: string }> | null = null;
 
 export function handleSpotifyCallback(): Promise<{ connected: boolean; error?: string }> {
@@ -248,12 +405,32 @@ export interface SpotifyProfile {
 }
 
 export async function fetchSpotifyProfile(): Promise<SpotifyProfile | null> {
+  // 1. Return cached profile first so reloads cost 0 Spotify API requests
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.profileCache);
+    if (raw) {
+      const parsed = JSON.parse(raw) as CachedProfile;
+      if (parsed?.profile && Date.now() - parsed.savedAt < PROFILE_CACHE_TTL_MS) {
+        return parsed.profile;
+      }
+    }
+  } catch {
+    // Ignore malformed cache
+  }
+
+  // 2. Never hit /v1/me while a 429 cooldown is active
+  if (getSpotifyCooldownMs() > 0) return null;
+
   const token = await getValidAccessToken();
   if (!token) return null;
   try {
     const res = await fetch('https://api.spotify.com/v1/me', {
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (res.status === 429) {
+      record429Cooldown(res.headers.get('Retry-After'));
+      return null;
+    }
     if (!res.ok) return null;
     const data = (await res.json()) as {
       id?: string;
@@ -261,12 +438,19 @@ export async function fetchSpotifyProfile(): Promise<SpotifyProfile | null> {
       email?: string;
       product?: string;
     };
-    return {
+    const profile: SpotifyProfile = {
       id: data.id || 'unknown',
       displayName: data.display_name || data.id || 'Spotify User',
       email: data.email,
       product: data.product,
     };
+    try {
+      const cacheEntry: CachedProfile = { profile, savedAt: Date.now() };
+      localStorage.setItem(STORAGE_KEYS.profileCache, JSON.stringify(cacheEntry));
+    } catch {
+      // Ignore storage errors
+    }
+    return profile;
   } catch {
     return null;
   }
@@ -278,6 +462,8 @@ export interface SpotifyPlaybackSnapshot {
   isPlaying: boolean;
   fetchedAt: number;
   retryAfterMs?: number;
+  pauseAutoPoll?: boolean;
+  fromCache?: boolean;
   authExpired?: boolean;
   status: 'active' | 'idle' | 'ad' | 'forbidden' | 'error';
   httpStatus?: number;
@@ -346,9 +532,10 @@ function parsePlaybackResponse(
   const item = data.item;
   const images = item.album?.images ?? [];
   const albumArt = images[0]?.url ?? '';
-  const safeArtists = Array.isArray(item.artists) && item.artists.length > 0
-    ? item.artists.map((a) => a.name).join(', ')
-    : 'Unknown Artist';
+  const safeArtists =
+    Array.isArray(item.artists) && item.artists.length > 0
+      ? item.artists.map((a) => a.name).join(', ')
+      : 'Unknown Artist';
 
   const track: TrackInfo = {
     id: item.id || `local-${item.name}-${item.duration_ms}`,
@@ -372,20 +559,58 @@ function parsePlaybackResponse(
   };
 }
 
-export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<SpotifyPlaybackSnapshot> {
+function buildRateLimitSnapshot(waitMs: number, pauseAutoPoll: boolean): SpotifyPlaybackSnapshot {
+  const humanWait = formatCooldownTurkish(waitMs);
+  return {
+    track: null,
+    progressMs: 0,
+    isPlaying: false,
+    fetchedAt: performance.now(),
+    retryAfterMs: waitMs,
+    pauseAutoPoll,
+    status: 'error',
+    httpStatus: 429,
+    errorMessage: pauseAutoPoll
+      ? `Spotify hız limiti (HTTP 429) — ceza süresinin uzamaması için otomatik istekler durduruldu (~${humanWait} bekle veya süre dolunca "Şimdi Tekrar Dene"ye bas).`
+      : `Spotify hız limiti (HTTP 429) — ${humanWait} sonra otomatik tekrar denenecek.`,
+  };
+}
+
+export interface FetchPlaybackOptions {
+  force?: boolean;
+  retried?: boolean;
+}
+
+export async function fetchSpotifyCurrentlyPlaying(
+  options: FetchPlaybackOptions = {},
+): Promise<SpotifyPlaybackSnapshot> {
+  const { force = false, retried = false } = options;
+
+  // 1. Respect active 429 circuit breaker before touching Spotify
   const remainingCooldown = getSpotifyCooldownMs();
   if (remainingCooldown > 0) {
-    const sec = Math.ceil(remainingCooldown / 1000);
-    return {
-      track: null,
-      progressMs: 0,
-      isPlaying: false,
-      fetchedAt: performance.now(),
-      retryAfterMs: remainingCooldown,
-      status: 'error',
-      httpStatus: 429,
-      errorMessage: `Spotify hız limiti (HTTP 429) — ${sec} sn sonra otomatik tekrar denenecek (diğer açık Lyra sekmeleri varsa kapat).`,
-    };
+    return buildRateLimitSnapshot(remainingCooldown, shouldPauseAutoPoll(remainingCooldown));
+  }
+
+  // 2. Cross-tab & reload deduplication: reuse recent snapshot if another tab just synced
+  if (!force) {
+    const cached = readFreshSharedSnapshot();
+    if (cached) return cached;
+
+    const lastReqAt = Number(localStorage.getItem(STORAGE_KEYS.lastRequestAt) || '0');
+    const sinceLast = Date.now() - lastReqAt;
+    if (sinceLast >= 0 && sinceLast < 2500) {
+      // Another tab is mid-flight; wait briefly without firing a duplicate request
+      return {
+        track: null,
+        progressMs: 0,
+        isPlaying: false,
+        fetchedAt: performance.now(),
+        fromCache: true,
+        status: 'idle',
+        httpStatus: 200,
+      };
+    }
   }
 
   const token = await getValidAccessToken();
@@ -401,6 +626,7 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
     };
   }
 
+  localStorage.setItem(STORAGE_KEYS.lastRequestAt, String(Date.now()));
   const startedAt = performance.now();
   let res: Response;
   try {
@@ -432,7 +658,7 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
         httpStatus: 401,
       };
     }
-    return fetchSpotifyCurrentlyPlaying(true);
+    return fetchSpotifyCurrentlyPlaying({ force: true, retried: true });
   }
 
   if (res.status === 403) {
@@ -449,25 +675,17 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
   }
 
   if (res.status === 429) {
-    const waitMs = record429Cooldown(res.headers.get('Retry-After'));
-    const waitSec = Math.ceil(waitMs / 1000);
-    return {
-      track: null,
-      progressMs: 0,
-      isPlaying: false,
-      fetchedAt: performance.now(),
-      retryAfterMs: waitMs,
-      status: 'error',
-      httpStatus: 429,
-      errorMessage: `Spotify hız limiti (HTTP 429) — ${waitSec} sn sonra otomatik tekrar denenecek (başka açık Lyra sekmesi varsa kapat).`,
-    };
+    const { waitMs, pauseAutoPoll } = record429Cooldown(res.headers.get('Retry-After'));
+    const snap = buildRateLimitSnapshot(waitMs, pauseAutoPoll);
+    broadcastSnapshot(snap);
+    return snap;
   }
 
-  // Successful non-429 response clears backoff
+  // Successful non-429 response resets the circuit breaker
   clearSpotifyCooldown();
 
   if (res.status === 204) {
-    return {
+    const idleSnap: SpotifyPlaybackSnapshot = {
       track: null,
       progressMs: 0,
       isPlaying: false,
@@ -475,8 +693,10 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
       status: 'idle',
       httpStatus: 204,
       errorMessage:
-        'Spotify API HTTP 204 (Boş) döndürdü — 1) Gizli Oturum (Private Session) kapalı mı? 2) Tarayıcıdaki Spotify hesabın ile müzik çaldığın cihazdaki hesap aynı mı? 3) Şarkıyı 1 saniye duraklatıp tekrar başlat.',
+        'Spotify API HTTP 204 (Boş) döndürdü — 1) Gizli Oturum (Private Session) kapalı mı? 2) Spotify hesabın aktif müzik çalan cihazla aynı mı? 3) Şarkıyı duraklatıp tekrar başlat.',
     };
+    writeSharedSnapshot(idleSnap);
+    return idleSnap;
   }
 
   if (!res.ok) {
@@ -493,12 +713,22 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
   }
 
   const data = (await res.json()) as SpotifyCurrentlyPlayingResponse;
-  return parsePlaybackResponse(data, startedAt, performance.now());
+  const parsed = parsePlaybackResponse(data, startedAt, performance.now());
+  writeSharedSnapshot(parsed);
+  return parsed;
 }
 
 export async function controlSpotifyPlayback(
   action: 'play' | 'pause' | 'next' | 'previous',
 ): Promise<{ ok: boolean; error?: string }> {
+  const remainingCooldown = getSpotifyCooldownMs();
+  if (remainingCooldown > 0) {
+    return {
+      ok: false,
+      error: `Spotify hız limiti aktif (${formatCooldownTurkish(remainingCooldown)}) — istek engellendi.`,
+    };
+  }
+
   const token = await getValidAccessToken();
   if (!token) return { ok: false, error: 'Not authenticated' };
 
@@ -508,6 +738,15 @@ export async function controlSpotifyPlayback(
     headers: { Authorization: `Bearer ${token}` },
   });
 
+  if (res.status === 429) {
+    const { waitMs, pauseAutoPoll } = record429Cooldown(res.headers.get('Retry-After'));
+    broadcastSnapshot(buildRateLimitSnapshot(waitMs, pauseAutoPoll));
+    return {
+      ok: false,
+      error: `Spotify 429 hız limiti — ${formatCooldownTurkish(waitMs)} bekle.`,
+    };
+  }
+
   if (res.status === 403) {
     return { ok: false, error: 'Playback control requires Spotify Premium' };
   }
@@ -515,34 +754,4 @@ export async function controlSpotifyPlayback(
     return { ok: false, error: `Spotify returned ${res.status}` };
   }
   return { ok: true };
-}
-
-const bpmCache = new Map<string, number | null>();
-
-/**
- * Optionally fetches Spotify track BPM via Audio Features (gracefully returns null
- * on restricted apps so local lyric-cadence tempo detection seamlessly takes over).
- */
-export async function fetchSpotifyTrackBpm(trackId: string): Promise<number | null> {
-  if (bpmCache.has(trackId)) return bpmCache.get(trackId) ?? null;
-
-  const token = await getValidAccessToken();
-  if (!token) return null;
-
-  try {
-    const res = await fetch(`https://api.spotify.com/v1/audio-features/${encodeURIComponent(trackId)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) {
-      bpmCache.set(trackId, null);
-      return null;
-    }
-    const data = (await res.json()) as { tempo?: number };
-    const bpm = typeof data.tempo === 'number' && data.tempo > 40 ? Math.round(data.tempo) : null;
-    bpmCache.set(trackId, bpm);
-    return bpm;
-  } catch {
-    bpmCache.set(trackId, null);
-    return null;
-  }
 }

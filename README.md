@@ -89,6 +89,27 @@ Tarayıcınızda `http://127.0.0.1:5173` adresini açın. Demo vitrin parçalar�
 
 ---
 
+## Spotify Hız Limiti (HTTP 429) & Akıllı Kota Koruması
+
+Spotify Web API, **Development Mode** uygulamaları için iki katmanlı hız/kota sınırı uygular:
+1. **Kısa Vadeli Rate Limit:** Kayan **30 saniyelik** pencerede çok sık istek atıldığında devreye girer.
+2. **Development Mode Kotası:** Spotify geliştirici **hesabına bağlı ortak kota havuzudur** (kesin sınır Spotify tarafından gizli tutulur ve aynı geliştirici hesabındaki tüm Development Mode uygulamaları aynı havuzu paylaşır). Limit aşıldığında Spotify `HTTP 429 Too Many Requests` ve saniye cinsinden bekleme süresi (`Retry-After`) döndürür; limit aktifken istek atmaya devam edilirse ceza süresi katlanarak uzayabilir.
+
+`lyra`, **60 FPS görsel akıcılıktan ödün vermeden** Spotify kotasını korumak için çok katmanlı bir senkronizasyon motoru kullanır:
+
+- **60 FPS Yerel İnterpolasyon (Sıfır Takılma):** Şarkının zaman çizgisi tarayıcıda `requestAnimationFrame` ile milisaniye hassasiyetinde hesaplanır. Söz geçişleri, harf-harf parlama, kamera yörüngeleri ve ritim efektleri API sorgu aralığından bağımsız olarak her zaman 60 FPS akıcılıkta çalışır.
+- **Uyarlanabilir Akıllı Polling:**
+  - Şarkı çalarken ortalama **10 saniyede bir** tek bir `/v1/me/player/currently-playing` isteği atar (dakikada yalnızca ~6 istek).
+  - Şarkının bitimine `< 11 saniye` kaldığında bitiş anından **~450 ms sonrasına** hassas bir istek zamanlar; böylece yeni şarkı ve sözleri anında yakalanır.
+  - Şarkı duraklatıldığında **15 sn**, aktif çalma yoksa kademeli **10 → 15 → 20 sn** aralığına geçer.
+  - Lyra üzerinden *Sonraki / Önceki Şarkı* butonuna basıldığında ~650 ms sonra tek bir anlık senkron isteği ile yeni parça hemen yüklenir.
+- **Arka Plan & Çoklu Sekme Koruması:** Sekme arka plandayken veya pencere küçültüldüğünde API istekleri **tamamen durdurulur** (`0` istek), sekmeye dönüldüğünde anında yeniden senkronlanır. Birden fazla `lyra` sekmesi açıksa son durum `BroadcastChannel` ve yerel önbellek üzerinden paylaşılır; mükerrer istek atılmaz.
+- **Profil Önbelleği & Otomatik 429 Devre Kesici:** `/v1/me` profil bilgisi 12 saat önbelleklenir. Herhangi bir `429` yanıtı geldiğinde `Retry-After` süresi `localStorage` üzerinde kalıcı olarak korunur; art arda hata veya uzun ceza durumunda ceza süresinin uzamaması için otomatik istekler **tamamen durdurulur** ve ekranda manuel **"Şimdi Tekrar Dene"** / **"Demo Moduna Geç"** seçenekleri gösterilir.
+
+> **İpucu:** Başka bir uygulama nedeniyle Spotify hesabınızda zaten `429` cezası varsa, tarayıcıda `F12 → Network → currently-playing → Response headers` içindeki `retry-after` (saniye) değerini kontrol edip süre dolana kadar `lyra`'yı yerleşik demolar veya **Search Song (LRCLIB)** ile Spotify API kullanmadan deneyimleyebilirsiniz.
+
+---
+
 ## Klavye Kısayolları
 
 | Tuş | İşlev |

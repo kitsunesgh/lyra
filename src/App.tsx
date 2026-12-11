@@ -19,12 +19,15 @@ import {
   parsePlainLyrics,
 } from './lib/lyrics';
 import {
+  SpotifyPlaybackSnapshot,
   SpotifyProfile,
   controlSpotifyPlayback,
   fetchSpotifyCurrentlyPlaying,
   fetchSpotifyProfile,
   handleSpotifyCallback,
   isSpotifyAuthenticated,
+  resetSpotifyRateLimitForManualRetry,
+  subscribeSpotifySync,
 } from './lib/spotify';
 import { computeAudioDynamics } from './lib/audioPulse';
 import { computeTempoProfile } from './lib/tempo';
@@ -98,6 +101,7 @@ export const App: React.FC = () => {
   const [spotifyProfile, setSpotifyProfile] = useState<SpotifyProfile | null>(null);
   const [spotifyStatus, setSpotifyStatus] = useState<'active' | 'idle' | 'ad' | 'forbidden' | 'error'>('idle');
   const [spotifyErrorMsg, setSpotifyErrorMsg] = useState<string | null>(null);
+  const [spotifyRateLimitPaused, setSpotifyRateLimitPaused] = useState(false);
   const [spotifyModalOpen, setSpotifyModalOpen] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -120,6 +124,7 @@ export const App: React.FC = () => {
 
   const lastTrackIdRef = useRef<string>(DEMO_TRACKS[0].track.id);
   const hideTimerRef = useRef<number | null>(null);
+  const triggerSpotifySyncRef = useRef<((force?: boolean, delayMs?: number) => void) | null>(null);
 
   const updateSettings = useCallback((patch: Partial<VisualSettings>) => {
     setSettings((prev) => {
@@ -167,96 +172,190 @@ export const App: React.FC = () => {
     });
   }, [spotifyConnected]);
 
-  // Spotify live polling loop (drift-compensated, rate-limit safe, diagnostic-aware)
+  // Spotify smart quota-safe polling loop:
+  // - 60 FPS smoothness comes from local requestAnimationFrame interpolation (no fast polling needed)
+  // - 10s mid-song heartbeat + precision track-end snipe (~450ms after song ends)
+  // - 0 requests while tab is hidden/minimized + BroadcastChannel sync across tabs
+  // - Automatic 429 circuit breaker pauses polling so penalties never escalate
   useEffect(() => {
-    if (source !== 'spotify' || !spotifyConnected) return;
+    if (source !== 'spotify' || !spotifyConnected) {
+      triggerSpotifySyncRef.current = null;
+      return;
+    }
 
     let cancelled = false;
     let timeoutId: number | undefined;
+    let idleStreak = 0;
+    let pausedByRateLimit = false;
+    let lastSyncWall = 0;
 
-    const poll = async () => {
+    const clearTimer = () => {
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+        timeoutId = undefined;
+      }
+    };
+
+    const scheduleNext = (delayMs: number, force = false) => {
+      clearTimer();
+      if (cancelled || pausedByRateLimit || document.hidden) return;
+      timeoutId = window.setTimeout(() => {
+        void poll(force);
+      }, Math.max(250, delayMs));
+    };
+
+    const applySnapshot = (snap: SpotifyPlaybackSnapshot): number | null => {
+      if (snap.authExpired) {
+        setSpotifyConnected(false);
+        setSource('demo');
+        setAuthError('Spotify oturumu sona erdi. Lütfen tekrar bağlan.');
+        setSpotifyModalOpen(true);
+        return null;
+      }
+
+      setSpotifyStatus(snap.status);
+      setSpotifyErrorMsg(snap.errorMessage ?? null);
+
+      if (snap.retryAfterMs) {
+        if (snap.pauseAutoPoll) {
+          pausedByRateLimit = true;
+          setSpotifyRateLimitPaused(true);
+          return null; // Hard stop — never poke Spotify during a long 429 ban
+        }
+        setSpotifyRateLimitPaused(false);
+        return snap.retryAfterMs;
+      }
+
+      pausedByRateLimit = false;
+      setSpotifyRateLimitPaused(false);
+
+      if (snap.track) {
+        idleStreak = 0;
+        const isNewTrack = snap.track.id !== lastTrackIdRef.current;
+        if (isNewTrack) {
+          lastTrackIdRef.current = snap.track.id;
+          setTrack(snap.track);
+          setLines([]);
+          setLyricStatus('loading');
+          fetchLyricsForTrack(snap.track).then((bundle) => {
+            if (cancelled || lastTrackIdRef.current !== snap.track?.id) return;
+            setLines(bundle.lines);
+            setLyricStatus(bundle.status);
+          });
+        }
+
+        // Smoothly update anchor only if drift > 350ms, track changed, or play state changed
+        const predicted =
+          anchorRef.current.progressMs +
+          (anchorRef.current.isPlaying ? snap.fetchedAt - anchorRef.current.capturedAt : 0);
+        const drift = Math.abs(predicted - snap.progressMs);
+
+        if (isNewTrack || drift > 350 || anchorRef.current.isPlaying !== snap.isPlaying) {
+          anchorRef.current = {
+            progressMs: snap.progressMs,
+            capturedAt: snap.fetchedAt,
+            isPlaying: snap.isPlaying,
+            durationMs: snap.track.durationMs,
+          };
+          setProgressMs(snap.progressMs);
+        }
+
+        setIsPlaying(snap.isPlaying);
+
+        if (!snap.isPlaying) {
+          return 15_000; // Paused: light 15s check
+        }
+
+        // Playing: 10s mid-song heartbeat, or precision snipe ~450ms after track finishes
+        const remainingMs = snap.track.durationMs - snap.progressMs;
+        if (remainingMs > 0 && remainingMs < 11_000) {
+          return Math.max(1200, remainingMs + 450);
+        }
+        return 10_000;
+      }
+
+      // Idle / ad / empty
+      setIsPlaying(false);
+      anchorRef.current.isPlaying = false;
+      idleStreak = Math.min(idleStreak + 1, 3);
+      return [10_000, 15_000, 20_000][idleStreak - 1] ?? 20_000;
+    };
+
+    const poll = async (force = false) => {
+      if (cancelled) return;
+      if (document.hidden && !force) return;
+
       try {
-        const snap = await fetchSpotifyCurrentlyPlaying();
+        lastSyncWall = Date.now();
+        const snap = await fetchSpotifyCurrentlyPlaying({ force });
         if (cancelled) return;
 
-        if (snap.authExpired) {
-          setSpotifyConnected(false);
-          setSource('demo');
-          setAuthError('Spotify oturumu sona erdi. Lütfen tekrar bağlan.');
-          setSpotifyModalOpen(true);
+        // Ignore transient sibling-tab mid-flight placeholder and wait cleanly
+        if (snap.fromCache && !snap.track && snap.status === 'idle' && !snap.errorMessage) {
+          scheduleNext(3500);
           return;
         }
 
-        setSpotifyStatus(snap.status);
-        setSpotifyErrorMsg(snap.errorMessage ?? null);
-
-        if (snap.retryAfterMs) {
-          timeoutId = window.setTimeout(poll, snap.retryAfterMs);
-          return;
-        }
-
-        if (snap.track) {
-          const isNewTrack = snap.track.id !== lastTrackIdRef.current;
-          if (isNewTrack) {
-            lastTrackIdRef.current = snap.track.id;
-            setTrack(snap.track);
-            setLines([]);
-            setLyricStatus('loading');
-            fetchLyricsForTrack(snap.track).then((bundle) => {
-              if (cancelled || lastTrackIdRef.current !== snap.track?.id) return;
-              setLines(bundle.lines);
-              setLyricStatus(bundle.status);
-            });
-          }
-
-          // Smoothly update anchor only if drift > 320ms, track changed, or play state changed
-          const predicted =
-            anchorRef.current.progressMs +
-            (anchorRef.current.isPlaying ? snap.fetchedAt - anchorRef.current.capturedAt : 0);
-          const drift = Math.abs(predicted - snap.progressMs);
-
-          if (isNewTrack || drift > 320 || anchorRef.current.isPlaying !== snap.isPlaying) {
-            anchorRef.current = {
-              progressMs: snap.progressMs,
-              capturedAt: snap.fetchedAt,
-              isPlaying: snap.isPlaying,
-              durationMs: snap.track.durationMs,
-            };
-            setProgressMs(snap.progressMs);
-          }
-
-          setIsPlaying(snap.isPlaying);
-
-          // Adaptive poll: 5s normally (safe against Spotify 429), or right after track finishes
-          const remainingMs = snap.track.durationMs - snap.progressMs;
-          const nextDelay =
-            snap.isPlaying && remainingMs > 0 && remainingMs < 4600
-              ? Math.max(900, remainingMs + 500)
-              : 5000;
-          if (!cancelled) {
-            timeoutId = window.setTimeout(poll, nextDelay);
-          }
-          return;
-        } else {
-          setIsPlaying(false);
-          anchorRef.current.isPlaying = false;
+        const nextDelay = applySnapshot(snap);
+        if (nextDelay !== null) {
+          scheduleNext(nextDelay);
         }
       } catch (err) {
+        if (cancelled) return;
         setSpotifyStatus('error');
         setSpotifyErrorMsg(
           `Bağlantı hatası: ${err instanceof Error ? err.message : String(err)}`,
         );
-      }
-
-      if (!cancelled) {
-        timeoutId = window.setTimeout(poll, 5500);
+        scheduleNext(12_000);
       }
     };
 
-    poll();
+    triggerSpotifySyncRef.current = (force = true, delayMs = 0) => {
+      pausedByRateLimit = false;
+      setSpotifyRateLimitPaused(false);
+      if (delayMs > 0) {
+        scheduleNext(delayMs, force);
+      } else {
+        clearTimer();
+        void poll(force);
+      }
+    };
+
+    // Share snapshots across open Lyra tabs with zero extra Spotify requests
+    const unsubscribeSync = subscribeSpotifySync((sharedSnap) => {
+      if (cancelled) return;
+      lastSyncWall = Date.now();
+      const nextDelay = applySnapshot(sharedSnap);
+      if (nextDelay !== null) {
+        scheduleNext(nextDelay);
+      } else {
+        clearTimer();
+      }
+    });
+
+    // Pause polling completely when tab is hidden; catch up smoothly when returning
+    const handleVisibility = () => {
+      if (cancelled) return;
+      if (document.hidden) {
+        clearTimer();
+      } else if (!pausedByRateLimit) {
+        const sinceLast = Date.now() - lastSyncWall;
+        scheduleNext(sinceLast >= 3500 ? 300 : 3500 - sinceLast);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    if (!document.hidden) {
+      void poll(false);
+    }
+
     return () => {
       cancelled = true;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      clearTimer();
+      triggerSpotifySyncRef.current = null;
+      unsubscribeSync();
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [source, spotifyConnected]);
 
@@ -394,7 +493,11 @@ export const App: React.FC = () => {
   const handlePrev = useCallback(async () => {
     if (source === 'spotify') {
       const res = await controlSpotifyPlayback('previous');
-      if (!res.ok && res.error) flashNote(res.error);
+      if (!res.ok && res.error) {
+        flashNote(res.error);
+      } else {
+        triggerSpotifySyncRef.current?.(true, 650);
+      }
       return;
     }
     loadDemoTrack(demoIndex - 1);
@@ -403,11 +506,22 @@ export const App: React.FC = () => {
   const handleNext = useCallback(async () => {
     if (source === 'spotify') {
       const res = await controlSpotifyPlayback('next');
-      if (!res.ok && res.error) flashNote(res.error);
+      if (!res.ok && res.error) {
+        flashNote(res.error);
+      } else {
+        triggerSpotifySyncRef.current?.(true, 650);
+      }
       return;
     }
     loadDemoTrack(demoIndex + 1);
   }, [source, demoIndex, loadDemoTrack, flashNote]);
+
+  const handleManualSpotifyRetry = useCallback(() => {
+    resetSpotifyRateLimitForManualRetry();
+    setSpotifyRateLimitPaused(false);
+    setSpotifyErrorMsg(null);
+    triggerSpotifySyncRef.current?.(true, 0);
+  }, []);
 
   const handleSeek = useCallback((ms: number) => {
     anchorRef.current.progressMs = ms;
@@ -552,6 +666,16 @@ export const App: React.FC = () => {
                 ? 'ŞARKI BAŞLADIĞINDA SÖZLER OTOMATİK SENKRONLANACAK'
                 : "SPOTIFY'DA HERHANGİ BİR ŞARKI BAŞLAT")}
           </div>
+          {(spotifyRateLimitPaused || spotifyStatus === 'error') && (
+            <div className="empty-actions">
+              <button type="button" className="empty-action-btn is-primary" onClick={handleManualSpotifyRetry}>
+                Şimdi Tekrar Dene
+              </button>
+              <button type="button" className="empty-action-btn" onClick={() => loadDemoTrack(demoIndex)}>
+                Demo Moduna Geç
+              </button>
+            </div>
+          )}
         </div>
       );
     }

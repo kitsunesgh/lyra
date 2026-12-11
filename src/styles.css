@@ -2595,6 +2595,61 @@ body,
   opacity: 0.48;
 }
 
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.empty-action-btn {
+  padding: 0.58rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.empty-action-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.44);
+  transform: translateY(-1px);
+}
+
+.empty-action-btn.is-primary {
+  background: rgba(29, 185, 84, 0.2);
+  border-color: rgba(29, 185, 84, 0.6);
+  color: #b7ffd0;
+}
+
+.empty-action-btn.is-primary:hover {
+  background: rgba(29, 185, 84, 0.34);
+  border-color: rgba(29, 185, 84, 0.85);
+}
+
+.theme-empty.is-light .empty-action-btn {
+  border-color: rgba(22, 22, 24, 0.22);
+  background: rgba(22, 22, 24, 0.05);
+}
+
+.theme-empty.is-light .empty-action-btn:hover {
+  background: rgba(22, 22, 24, 0.11);
+}
+
+.theme-empty.is-light .empty-action-btn.is-primary {
+  background: rgba(29, 185, 84, 0.15);
+  border-color: rgba(29, 185, 84, 0.55);
+  color: #0b5d2a;
+}
+
 /* ==========================================================================
    FLOATING HUD CHROME (Auto-hiding, Dark & Light Adaptive)
    ========================================================================== */
