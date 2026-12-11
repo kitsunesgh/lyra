@@ -23,7 +23,6 @@ import {
   controlSpotifyPlayback,
   fetchSpotifyCurrentlyPlaying,
   fetchSpotifyProfile,
-  fetchSpotifyTrackBpm,
   handleSpotifyCallback,
   isSpotifyAuthenticated,
 } from './lib/spotify';
@@ -188,13 +187,13 @@ export const App: React.FC = () => {
           return;
         }
 
+        setSpotifyStatus(snap.status);
+        setSpotifyErrorMsg(snap.errorMessage ?? null);
+
         if (snap.retryAfterMs) {
           timeoutId = window.setTimeout(poll, snap.retryAfterMs);
           return;
         }
-
-        setSpotifyStatus(snap.status);
-        setSpotifyErrorMsg(snap.errorMessage ?? null);
 
         if (snap.track) {
           const isNewTrack = snap.track.id !== lastTrackIdRef.current;
@@ -208,19 +207,15 @@ export const App: React.FC = () => {
               setLines(bundle.lines);
               setLyricStatus(bundle.status);
             });
-            fetchSpotifyTrackBpm(snap.track.id).then((bpm) => {
-              if (cancelled || !bpm || lastTrackIdRef.current !== snap.track?.id) return;
-              setTrack((prev) => (prev.id === snap.track?.id ? { ...prev, bpm } : prev));
-            });
           }
 
-          // Smoothly update anchor only if drift > 260ms, track changed, or play state changed
+          // Smoothly update anchor only if drift > 320ms, track changed, or play state changed
           const predicted =
             anchorRef.current.progressMs +
             (anchorRef.current.isPlaying ? snap.fetchedAt - anchorRef.current.capturedAt : 0);
           const drift = Math.abs(predicted - snap.progressMs);
 
-          if (isNewTrack || drift > 260 || anchorRef.current.isPlaying !== snap.isPlaying) {
+          if (isNewTrack || drift > 320 || anchorRef.current.isPlaying !== snap.isPlaying) {
             anchorRef.current = {
               progressMs: snap.progressMs,
               capturedAt: snap.fetchedAt,
@@ -231,6 +226,17 @@ export const App: React.FC = () => {
           }
 
           setIsPlaying(snap.isPlaying);
+
+          // Adaptive poll: 5s normally (safe against Spotify 429), or right after track finishes
+          const remainingMs = snap.track.durationMs - snap.progressMs;
+          const nextDelay =
+            snap.isPlaying && remainingMs > 0 && remainingMs < 4600
+              ? Math.max(900, remainingMs + 500)
+              : 5000;
+          if (!cancelled) {
+            timeoutId = window.setTimeout(poll, nextDelay);
+          }
+          return;
         } else {
           setIsPlaying(false);
           anchorRef.current.isPlaying = false;
@@ -243,7 +249,7 @@ export const App: React.FC = () => {
       }
 
       if (!cancelled) {
-        timeoutId = window.setTimeout(poll, 1600);
+        timeoutId = window.setTimeout(poll, 5500);
       }
     };
 

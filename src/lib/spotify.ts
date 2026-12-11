@@ -6,7 +6,30 @@ const STORAGE_KEYS = {
   refreshToken: 'lyra_spotify_refresh_token',
   expiresAt: 'lyra_spotify_expires_at',
   verifier: 'lyra_spotify_pkce_verifier',
+  cooldownUntil: 'lyra_spotify_cooldown_until',
 };
+
+let consecutive429 = 0;
+
+export function getSpotifyCooldownMs(): number {
+  const until = Number(localStorage.getItem(STORAGE_KEYS.cooldownUntil) || '0');
+  return Math.max(0, until - Date.now());
+}
+
+export function clearSpotifyCooldown(): void {
+  consecutive429 = 0;
+  localStorage.removeItem(STORAGE_KEYS.cooldownUntil);
+}
+
+function record429Cooldown(retryAfterHeader: string | null): number {
+  consecutive429 = Math.min(consecutive429 + 1, 4);
+  const headerSec = retryAfterHeader ? Number(retryAfterHeader) : 0;
+  const backoffSec = [15, 30, 60, 120][consecutive429 - 1] ?? 60;
+  const waitSec = Math.max(Number.isFinite(headerSec) && headerSec > 0 ? headerSec : 0, backoffSec);
+  const waitMs = waitSec * 1000;
+  localStorage.setItem(STORAGE_KEYS.cooldownUntil, String(Date.now() + waitMs));
+  return waitMs;
+}
 
 const SCOPES = [
   'user-read-currently-playing',
@@ -347,6 +370,21 @@ function parsePlaybackResponse(
 }
 
 export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<SpotifyPlaybackSnapshot> {
+  const remainingCooldown = getSpotifyCooldownMs();
+  if (remainingCooldown > 0) {
+    const sec = Math.ceil(remainingCooldown / 1000);
+    return {
+      track: null,
+      progressMs: 0,
+      isPlaying: false,
+      fetchedAt: performance.now(),
+      retryAfterMs: remainingCooldown,
+      status: 'error',
+      httpStatus: 429,
+      errorMessage: `Spotify hız limiti (HTTP 429) — ${sec} sn sonra otomatik tekrar denenecek (diğer açık Lyra sekmeleri varsa kapat).`,
+    };
+  }
+
   const token = await getValidAccessToken();
   if (!token) {
     return {
@@ -408,36 +446,22 @@ export async function fetchSpotifyCurrentlyPlaying(retried = false): Promise<Spo
   }
 
   if (res.status === 429) {
-    const retrySec = Number(res.headers.get('Retry-After') || '5');
+    const waitMs = record429Cooldown(res.headers.get('Retry-After'));
+    const waitSec = Math.ceil(waitMs / 1000);
     return {
       track: null,
       progressMs: 0,
       isPlaying: false,
       fetchedAt: performance.now(),
-      retryAfterMs: retrySec * 1000,
+      retryAfterMs: waitMs,
       status: 'error',
       httpStatus: 429,
-      errorMessage: `Spotify hız limiti (HTTP 429) — ${retrySec}sn bekleniyor.`,
+      errorMessage: `Spotify hız limiti (HTTP 429) — ${waitSec} sn sonra otomatik tekrar denenecek (başka açık Lyra sekmesi varsa kapat).`,
     };
   }
 
-  // Fallback to /v1/me/player if currently-playing returns 204
-  if (res.status === 204) {
-    try {
-      res = await fetch('https://api.spotify.com/v1/me/player?additional_types=track,episode', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    } catch (err) {
-      return {
-        track: null,
-        progressMs: 0,
-        isPlaying: false,
-        fetchedAt: performance.now(),
-        status: 'error',
-        errorMessage: `Ağ hatası (/me/player): ${err instanceof Error ? err.message : String(err)}`,
-      };
-    }
-  }
+  // Successful non-429 response clears backoff
+  clearSpotifyCooldown();
 
   if (res.status === 204) {
     return {
